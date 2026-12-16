@@ -15,7 +15,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
@@ -54,16 +53,17 @@ fun ZenStreakCoins(
     val gold = colorResource(R.color.amber_500)
     val goldDeep = colorResource(R.color.amber_800)
 
-    val still = rememberReduceMotion() || LocalInspectionMode.current
+    // Sweeps for a moment after each arrival, then rests at its still pose (as under "Remove
+    // animations") so an open Zen Gold page stops repainting every frame.
+    val alive = rememberAmbientAlive()
+    val still = !alive
     val phase = remember { Animatable(0f) }
-    LaunchedEffect(still) {
-        if (still) {
-            phase.snapTo(0f); return@LaunchedEffect
-        }
-        while (true) {
+    LaunchedEffect(alive) {
+        while (alive) {
             phase.snapTo(0f)
             phase.animateTo(1f, tween(SWEEP_MS, easing = LinearEasing))
         }
+        phase.snapTo(0f)
     }
 
     val shownBanked = min(banked, MAX_COINS)

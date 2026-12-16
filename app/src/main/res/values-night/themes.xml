@@ -4,6 +4,10 @@
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+        <!-- The brand ground behind every screen and on the launch splash (Albeit paper / ink),
+             instead of Material's lavender default flashing before Compose draws. -->
+        <item name="android:windowBackground">@color/ink_base</item>
+        <item name="android:windowSplashScreenBackground" tools:targetApi="s">@color/ink_base</item>
         <item name="android:forceDarkAllowed" tools:targetApi="q">false</item>
     </style>
 </resources>

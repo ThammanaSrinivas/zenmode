@@ -4,6 +4,10 @@
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+        <!-- The brand ground behind every screen and on the launch splash (Albeit paper / ink),
+             instead of Material's lavender default flashing before Compose draws. -->
+        <item name="android:windowBackground">@color/paper_base</item>
+        <item name="android:windowSplashScreenBackground" tools:targetApi="s">@color/paper_base</item>
         <!-- The app already ships its own values-night resources, so Android's automatic
              Force Dark heuristic (API 29+) is redundant, and it re-inverts hardcoded
              near-black colors like the stats-card CardInk text on each draw call, turning
@@ -12,4 +16,14 @@
     </style>
 
     <style name="Theme.ZenMode" parent="Base.Theme.ZenMode" />
+
+    <!-- Screens drawn on paper whatever the appearance (onboarding, the weekly recap): their
+         window stays paper too, so dark mode never flashes ink before they draw. -->
+    <style name="Theme.ZenMode.Paper" parent="Theme.Material3.Light.NoActionBar">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+        <item name="android:forceDarkAllowed" tools:targetApi="q">false</item>
+        <item name="android:windowBackground">@color/paper_base</item>
+    </style>
 </resources>

@@ -159,12 +159,16 @@ internal fun V3ScreenHeader(
         ) {
             val pulse = remember { Animatable(1f) }
             if (dotPulse) {
-                LaunchedEffect(Unit) {
-                    while (true) {
+                // Pulses for a moment after each arrival, then rests: never a loop for as long as
+                // the screen is open.
+                val alive = rememberAmbientAlive()
+                LaunchedEffect(alive) {
+                    while (alive) {
                         pulse.animateTo(1.45f, tween(durationMillis = 700))
                         pulse.animateTo(1f, spring(dampingRatio = 0.4f, stiffness = Spring.StiffnessLow))
                         delay(1_400)
                     }
+                    pulse.animateTo(1f)
                 }
             }
             Box(
