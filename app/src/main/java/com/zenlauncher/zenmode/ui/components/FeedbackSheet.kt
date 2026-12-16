@@ -27,14 +27,14 @@ fun FeedbackSheet(kind: Feedback.Kind, onDismiss: () -> Unit) {
     ZenSheet(onDismiss = onDismiss) {
         when (kind) {
             Feedback.Kind.BUG -> {
-                ZenSheetTitle("Report a bug")
+                ZenSheetTitle(Feedback.Kind.BUG.title)
                 ZenSheetBody(
                     "Email us at ${AppConstants.SUPPORT_EMAIL}. What happened, and the step just before " +
                         "it, is usually the useful part. Attach a screenshot in your mail app if you can."
                 )
             }
             Feedback.Kind.IDEA -> {
-                ZenSheetTitle("Suggest a feature")
+                ZenSheetTitle(Feedback.Kind.IDEA.title)
                 ZenSheetBody(
                     "Email us at ${AppConstants.SUPPORT_EMAIL}. Tell us what you'd like, and the moment " +
                         "you wished you had it. We read every one."

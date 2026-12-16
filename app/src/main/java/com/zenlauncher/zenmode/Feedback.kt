@@ -24,10 +24,10 @@ import java.util.Locale
  */
 object Feedback {
 
-    /** What is being sent: the mail subject and the analytics event follow from it. */
-    enum class Kind(val subject: String, val sentEvent: String) {
-        BUG("$PRODUCT_NAME bug report", "bug_report_sent"),
-        IDEA("$PRODUCT_NAME feature request", "feature_request_sent")
+    /** What is being sent: its title, the mail subject and the analytics event follow from it. */
+    enum class Kind(val title: String, val subject: String, val sentEvent: String) {
+        BUG("Report a bug", "$PRODUCT_NAME bug report", "bug_report_sent"),
+        IDEA("Suggest a feature", "$PRODUCT_NAME feature request", "feature_request_sent")
     }
 
     /**

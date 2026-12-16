@@ -60,7 +60,7 @@ fun WhatsNewOverlay(
             ) {
                 ZenModeOsWordmark(fontSize = 26.rsp)
                 Text(
-                    text = " is here",
+                    text = WhatsNew.TITLE_AFTER_WORDMARK,
                     fontFamily = ClashDisplay,
                     fontWeight = FontWeight.Medium,
                     fontSize = 26.rsp,

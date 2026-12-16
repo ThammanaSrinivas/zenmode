@@ -418,13 +418,13 @@ fun SettingsScreen(
 
                     ZenSettingsGroup(label = "Help us build it") {
                         ZenSettingsRow(
-                            title = "Report a bug",
+                            title = Feedback.Kind.BUG.title,
                             subtitle = "Tell us what happened. A screenshot helps.",
                             onClick = { mailSheet = Feedback.Kind.BUG }
                         )
                         ZenRowDivider()
                         ZenSettingsRow(
-                            title = "Suggest a feature",
+                            title = Feedback.Kind.IDEA.title,
                             subtitle = "Tell us what you'd like next. We read every one.",
                             onClick = { mailSheet = Feedback.Kind.IDEA }
                         )

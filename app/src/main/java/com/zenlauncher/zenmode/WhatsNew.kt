@@ -10,21 +10,24 @@ data class WhatsNewItem(
 
 /**
  * The release notes shown once, on Home, after an update. To ship new notes: rewrite [items],
- * set [NOTES_VERSION_CODE] to the release's `versionCode`, and everyone below it sees them once.
+ * set [TITLE_AFTER_WORDMARK] and [NOTES_VERSION_CODE] (the release's `versionCode`), and everyone below it sees them once.
  */
 object WhatsNew {
-    const val NOTES_VERSION_CODE = 16
+    const val NOTES_VERSION_CODE = 18
 
-    const val HEADLINE = "A fresh look and new ways to stay focused."
+    /** Follows the ZenMode OS wordmark in the title: "ZenMode OS meets Zeno". */
+    const val TITLE_AFTER_WORDMARK = " meets Zeno"
+
+    const val HEADLINE = "Your week, now on your home screen."
 
     val items = listOf(
-        WhatsNewItem("All-new design", "New fonts, colours and a Home screen that follows your mood"),
-        WhatsNewItem("Zen Check-In", "Check-ins and promise streaks keep you accountable"),
-        WhatsNewItem("Zen Gold", "Weekly and monthly promises that unlock real rewards", isReward = true),
-        WhatsNewItem("Zen Circle", "Connect with a random buddy in one tap"),
-        WhatsNewItem("Share cards & weekly report", "Beautiful cards to share, and your week as a PDF"),
-        WhatsNewItem("Smoother onboarding", "A first-run Home guide shows you around"),
-        WhatsNewItem("Under the hood", "Stability, accessibility and performance fixes")
+        WhatsNewItem("Home-screen widgets", "Seven widgets for your score, week, screen time, Gold and Circle"),
+        WhatsNewItem("Zeno, our mascot", "Reacts to your day on the widgets and in the island"),
+        WhatsNewItem("Zen Island", "Optional live moments round your camera, off until you turn it on"),
+        WhatsNewItem("Quiet sessions", "Start one from the Quiet widget and Reels and Shorts stay quiet"),
+        WhatsNewItem("A deeper green", "Calmer inks and a darker, greener night mode across the app"),
+        WhatsNewItem(Feedback.Kind.IDEA.title, "Send us an idea from Settings, straight from your mail app"),
+        WhatsNewItem("Under the hood", "Calmer search suggestions, stability and accessibility fixes")
     )
 
     /**
