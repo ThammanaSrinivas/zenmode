@@ -49,10 +49,8 @@ data class OnboardingUiState(
      * Where [of] sits among the steps that show a progress bar (everything but Welcome).
      * Taken per step so a screen animating out keeps its own position.
      */
-    fun progressFor(of: OnboardingStep): StepProgress {
-        val bar = OnboardingFlow.progressSteps(steps)
-        return StepProgress(segments = bar.size, currentIndex = bar.indexOf(of).coerceAtLeast(0))
-    }
+    fun progressFor(of: OnboardingStep): StepProgress =
+        StepProgress(segments = OnboardingFlow.progressSteps(steps).size, currentIndex = OnboardingFlow.progressIndex(steps, of))
 }
 
 class OnboardingViewModel(

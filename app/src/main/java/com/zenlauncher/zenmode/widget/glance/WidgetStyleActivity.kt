@@ -127,12 +127,13 @@ class WidgetStyleActivity : AppCompatActivity() {
     }
 }
 
-private data class Option(val backdrop: Backdrop, val name: String, val note: String)
+/** The three backdrops, for this picker and for Settings → Widgets → Style. */
+internal data class BackdropOption(val backdrop: Backdrop, val name: String, val note: String)
 
-private val options = listOf(
-    Option(Backdrop.LIGHT, "Light", "Soft light that follows your day: the hour, today's mood, the week's moment."),
-    Option(Backdrop.GLASS, "Glass", "Your wallpaper shows through."),
-    Option(Backdrop.PLAIN, "Plain", "Paper and ink, nothing else.")
+internal val backdropOptions = listOf(
+    BackdropOption(Backdrop.LIGHT, "Light", "Soft light that follows your day: the hour, today's mood, the week's moment."),
+    BackdropOption(Backdrop.GLASS, "Glass", "Your wallpaper shows through."),
+    BackdropOption(Backdrop.PLAIN, "Plain", "Paper and ink, nothing else.")
 )
 
 @Composable
@@ -160,7 +161,7 @@ private fun Picker(face: Face, w: Float, h: Float, current: Backdrop, onChoose: 
             style = TextStyle(fontFamily = Geist, fontSize = 15.sp, lineHeight = 22.sp, color = colors.textSecondary)
         )
         Spacer(Modifier.height(4.dp))
-        options.forEach { option ->
+        backdropOptions.forEach { option ->
             val selected = option.backdrop == current
             Column(
                 Modifier.fillMaxWidth()

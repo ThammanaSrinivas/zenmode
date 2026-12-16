@@ -18,7 +18,6 @@ import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import java.io.File
-import java.time.LocalDate
 
 /**
  * Writes the static picker previews (`res/drawable-nodpi/widget_preview_*.png`) that launchers
@@ -45,7 +44,7 @@ class WidgetPreviewImagesTest {
     @Test
     fun writePreviews() {
         assumeTrue(System.getenv("WRITE_WIDGET_PREVIEWS") == "1")
-        val data = WidgetDemo.data(LocalDate.of(2026, 11, 12))
+        val data = WidgetDemo.data(WidgetDemo.FIXED_DAY)
         val out = File("src/main/res/drawable-nodpi").apply { mkdirs() }
         previews.forEach { (name, face, size) ->
             val (w, h) = size

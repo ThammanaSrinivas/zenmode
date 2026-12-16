@@ -46,6 +46,7 @@ import com.zenlauncher.zenmode.onboarding.PromiseStep
 import com.zenlauncher.zenmode.onboarding.SignInStep
 import com.zenlauncher.zenmode.onboarding.StoriesStep
 import com.zenlauncher.zenmode.onboarding.WelcomeStep
+import com.zenlauncher.zenmode.onboarding.WidgetsStep
 import com.zenlauncher.zenmode.onboarding.ZenPermission
 import com.zenlauncher.zenmode.ui.screens.AccessibilityDisclosureScreen
 import com.zenlauncher.zenmode.ui.screens.BuddyAddResult
@@ -231,7 +232,12 @@ class OnboardingActivity : ComponentActivity() {
                     onBack = { viewModel.back() },
                     onToggle = viewModel::toggleApp,
                     onSetDefault = ::setAsDefaultLauncher,
-                    onMaybeLater = viewModel::complete
+                    onMaybeLater = viewModel::next
+                )
+                OnboardingStep.WIDGETS -> WidgetsStep(
+                    progress = progress,
+                    onBack = { viewModel.back() },
+                    onDone = viewModel::complete
                 )
             }
         }

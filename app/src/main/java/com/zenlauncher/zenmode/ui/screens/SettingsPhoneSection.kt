@@ -62,7 +62,6 @@ import com.zenlauncher.zenmode.ui.theme.ZenTheme
 import com.zenlauncher.zenmode.ui.theme.ZenTypography
 import com.zenlauncher.zenmode.ui.theme.rdp
 import com.zenlauncher.zenmode.ui.theme.rsp
-import com.zenlauncher.zenmode.widget.glance.WidgetGalleryActivity
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -133,12 +132,6 @@ internal fun PhoneSettingsGroup() {
                 IslandHost.Status.NEEDS_ACCESS -> "Needs access"
             },
             onClick = { islandSheet = true }
-        )
-        ZenRowDivider()
-        ZenSettingsRow(
-            title = "Widgets",
-            subtitle = "Your week on any home screen. Seven to choose from.",
-            onClick = { context.startActivity(Intent(context, WidgetGalleryActivity::class.java)) }
         )
         ZenRowDivider()
         ZenSettingsRow(

@@ -17,6 +17,9 @@ import java.time.LocalDate
  */
 object WidgetDemo {
 
+    /** A Thursday that never moves, for previews and screenshot tests that must not change by date. */
+    val FIXED_DAY: LocalDate = LocalDate.of(2026, 11, 12)
+
     fun data(today: LocalDate = LocalDate.now()): WidgetData {
         val monday = today.minusDays((today.dayOfWeek.value - 1).toLong())
         val thursday = monday.plusDays(3)

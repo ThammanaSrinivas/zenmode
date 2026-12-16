@@ -5,10 +5,15 @@ package com.zenlauncher.zenmode.onboarding
  * (who sees which step) are unit-testable.
  *
  * New users:        Welcome → Stories → Sign in → Promise → Circle → Permissions → Home apps
+ *                   (→ Widgets)
  * Returning (v2):   same flow; the Welcome copy changes to "Update now"
  *
  * Sign-in is skipped for anyone already signed in, Circle for anyone who isn't (buddies
  * need an account), and Permissions once every required grant is in place.
+ *
+ * Widgets is an epilogue, reached only by keeping one's own home screen ("Maybe later" on
+ * Home apps): ZenMode OS's own home holds no widgets, so making it the default finishes the
+ * flow there. It sits past the end of the progress bar, which is full by then.
  */
 enum class OnboardingStep {
     WELCOME,
@@ -17,7 +22,8 @@ enum class OnboardingStep {
     PROMISE,
     CIRCLE,
     PERMISSIONS,
-    HOME_APPS
+    HOME_APPS,
+    WIDGETS
 }
 
 data class OnboardingContext(
@@ -43,14 +49,21 @@ object OnboardingFlow {
         if (context.isSignedIn) add(OnboardingStep.CIRCLE)
         if (!context.hasRequiredPermissions) add(OnboardingStep.PERMISSIONS)
         add(OnboardingStep.HOME_APPS)
+        add(OnboardingStep.WIDGETS)
     }
 
     /**
-     * Steps that count toward the progress bar. Welcome is the cover, not a step,
-     * so the bar starts on the stories.
+     * Steps that count toward the progress bar. Welcome is the cover, not a step, so the bar
+     * starts on the stories; Widgets comes after the flow is done, so the bar ends on Home apps.
      */
     fun progressSteps(steps: List<OnboardingStep>): List<OnboardingStep> =
-        steps.filter { it != OnboardingStep.WELCOME }
+        steps.filter { it != OnboardingStep.WELCOME && it != OnboardingStep.WIDGETS }
+
+    /** Where [step] sits on the progress bar: the cover reads as its start, the epilogue as full. */
+    fun progressIndex(steps: List<OnboardingStep>, step: OnboardingStep): Int {
+        val bar = progressSteps(steps)
+        return if (step == OnboardingStep.WIDGETS) bar.size else bar.indexOf(step).coerceAtLeast(0)
+    }
 
     /**
      * How far through the flow the user is, 0–100, for the label beside the progress bar.
