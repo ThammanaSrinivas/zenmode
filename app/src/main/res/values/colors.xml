@@ -32,26 +32,40 @@
     <color name="ember_300">#FF8A3D</color>
     <color name="ember_on">#FFF3EA</color>
 
-    <!-- ink · dark mode base -->
-    <color name="ink_base">#111111</color>
-    <color name="ink_surface">#1A1A1A</color>
-    <color name="ink_raised">#222222</color>
-    <color name="ink_gain">#16210F</color>
-    <color name="ink_line">#2B2B2B</color>
-    <color name="ink_soft">#4C4C48</color>
+    <!-- ink · dark mode base. Albeit v5 "Ink": a deep green-black, never a neutral grey
+         (bg, surface, surface-2, hair, outline, hair-2 and sunk in the Albeit tokens). -->
+    <color name="ink_base">#0E110E</color>
+    <color name="ink_surface">#161A16</color>
+    <color name="ink_raised">#1C211C</color>
+    <color name="ink_gain">#142516</color>
+    <color name="ink_line">#262B26</color>
+    <!-- Soft ink text (Albeit text-2 on paper): the Zen Gold disclaimer once unlocked. -->
+    <color name="ink_soft">#4A4F46</color>
+    <color name="ink_outline">#343A34</color>
+    <color name="ink_line_soft">#1F241F</color>
+    <color name="ink_sunk">#090B09</color>
 
-    <!-- ink tints for the mood backgrounds. Not in the token file — derived to
-         sit at the same remove from ink_base as ink_gain does. -->
-    <color name="ink_reward">#221D0A</color>
-    <color name="ink_deduct">#241408</color>
+    <!-- ink text steps (Albeit text-2, text-3, muted on Ink) -->
+    <color name="ink_text_2">#C9CCC4</color>
+    <color name="ink_text_3">#A4A9A0</color>
+    <color name="ink_muted">#8E948B</color>
+
+    <!-- ink tints for the mood backgrounds: Albeit amber-tint and ember-tint on Ink. -->
+    <color name="ink_reward">#2A2208</color>
+    <color name="ink_deduct">#2A1508</color>
 
     <!-- paper · light mode base -->
-    <color name="paper_base">#F2F1ED</color>
+    <color name="paper_base">#F2F1EC</color>
     <color name="paper_raised">#FAF9F5</color>
     <color name="paper_sunk">#EAE8E2</color>
     <color name="paper_white">#FFFFFF</color>
-    <color name="paper_ink">#F5F5F1</color>
-    <color name="paper_hairline">#DBD9D2</color>
+    <color name="paper_ink">#F2F3EE</color>
+    <color name="paper_hairline">#DCDAD1</color>
+    <!-- paper text steps: Albeit text, text-2, text-3 and muted on Paper, green-black inks -->
+    <color name="paper_text">#12160F</color>
+    <color name="paper_text_2">#4A4F46</color>
+    <color name="paper_text_3">#5C6158</color>
+    <color name="paper_muted">#5F645B</color>
     <color name="paper_hairline_soft">#E4E2DB</color>
     <!-- action-outline-border: outline buttons, unchecked switch track edge -->
     <color name="paper_outline">#C9C7BD</color>

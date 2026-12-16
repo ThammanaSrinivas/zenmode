@@ -12,6 +12,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -20,6 +21,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
@@ -59,29 +61,12 @@ fun ZenTheme(
         else -> lerp(LightZenColors, DarkZenColors, inkAmount)
     }
 
-    val darkColorScheme = darkColorScheme(
-        primary = zenColors.textBrand,
-        background = zenColors.bgPrimary,
-        onBackground = zenColors.textPrimary,
-        surface = zenColors.bgSecondary,
-        onSurface = zenColors.textSecondary
-    )
-
-    val lightColorScheme = lightColorScheme(
-        primary = zenColors.textBrand,
-        background = zenColors.bgPrimary,
-        onBackground = zenColors.textPrimary,
-        surface = zenColors.bgSecondary,
-        onSurface = zenColors.textSecondary
-    )
-
     val colorScheme = when {
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             val context = LocalContext.current
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
-        darkTheme -> darkColorScheme
-        else -> lightColorScheme
+        else -> zenColorScheme(zenColors, darkTheme)
     }
 
     val view = LocalView.current
@@ -113,6 +98,52 @@ fun ZenTheme(
             )
         }
     }
+}
+
+/**
+ * Every Material 3 role mapped from the Zen tokens. Left unset, a role falls back to Material's
+ * baseline purple and lavender, which is what stock dialogs, sheets and text fields then wear.
+ */
+private fun zenColorScheme(c: ZenColors, dark: Boolean): ColorScheme {
+    val base = if (dark) darkColorScheme() else lightColorScheme()
+    return base.copy(
+        primary = c.textBrand,
+        onPrimary = c.textOnBrand,
+        primaryContainer = c.surfaceTint,
+        onPrimaryContainer = c.textOnTint,
+        inversePrimary = c.textBrand,
+        secondary = c.textBrand,
+        onSecondary = c.textOnBrand,
+        secondaryContainer = c.surfaceTint,
+        onSecondaryContainer = c.textOnTint,
+        tertiary = c.accentReward,
+        onTertiary = c.bgPrimary,
+        tertiaryContainer = c.rewardSurface,
+        onTertiaryContainer = c.accentReward,
+        background = c.bgPrimary,
+        onBackground = c.textPrimary,
+        surface = c.bgSecondary,
+        onSurface = c.textPrimary,
+        surfaceVariant = c.surfaceSunk,
+        onSurfaceVariant = c.textSecondary,
+        surfaceTint = c.bgSecondary,
+        inverseSurface = c.textPrimary,
+        inverseOnSurface = c.bgPrimary,
+        error = c.accentDeduct,
+        onError = c.textOnDeduct,
+        errorContainer = c.bgMoodAnnoyed,
+        onErrorContainer = c.accentDeduct,
+        outline = c.borderOutline,
+        outlineVariant = c.borderSubtle,
+        scrim = Color.Black,
+        surfaceBright = c.surfaceElevated,
+        surfaceDim = c.bgPrimary,
+        surfaceContainerLowest = c.surfaceElevated,
+        surfaceContainerLow = c.bgSecondary,
+        surfaceContainer = c.bgSecondary,
+        surfaceContainerHigh = c.surfaceElevated,
+        surfaceContainerHighest = c.borderSubtle
+    )
 }
 
 // Accessor for the custom design tokens

@@ -109,7 +109,7 @@
 
         <activity
             android:name=".DelayedUnlockActivity"
-            android:theme="@style/Theme.AppCompat.Light.NoActionBar"
+            android:theme="@style/Theme.ZenMode"
             android:screenOrientation="portrait"
             android:launchMode="singleTop"
             android:excludeFromRecents="true"/>
@@ -118,53 +118,53 @@
             android:name=".recap.RecapActivity"
             android:screenOrientation="portrait"
             android:exported="false"
-            android:theme="@style/Theme.AppCompat.Light.NoActionBar"/>
+            android:theme="@style/Theme.ZenMode.Paper"/>
 
         <activity
             android:name=".OnboardingActivity"
             android:launchMode="singleTask"
             android:screenOrientation="portrait"
             android:windowSoftInputMode="adjustResize"
-            android:theme="@style/Theme.AppCompat.Light.NoActionBar"/>
+            android:theme="@style/Theme.ZenMode.Paper"/>
 
         <activity
             android:name=".SettingsActivity"
             android:screenOrientation="portrait"
-            android:theme="@style/Theme.AppCompat.Light.NoActionBar"/>
+            android:theme="@style/Theme.ZenMode"/>
         <activity
             android:name=".DistractionBlockerActivity"
             android:screenOrientation="portrait"
-            android:theme="@style/Theme.AppCompat.Light.NoActionBar"/>
+            android:theme="@style/Theme.ZenMode"/>
         <activity
             android:name=".ZenGoldActivity"
             android:screenOrientation="portrait"
-            android:theme="@style/Theme.AppCompat.Light.NoActionBar"/>
+            android:theme="@style/Theme.ZenMode"/>
         <!-- TEMP: Kite basket-redirect spike, see KiteBasketActivity -->
         <activity
             android:name=".KiteBasketActivity"
             android:screenOrientation="portrait"
-            android:theme="@style/Theme.AppCompat.Light.NoActionBar"/>
+            android:theme="@style/Theme.ZenMode"/>
         <activity
             android:name=".ZenScoreActivity"
             android:screenOrientation="portrait"
-            android:theme="@style/Theme.AppCompat.Light.NoActionBar"/>
+            android:theme="@style/Theme.ZenMode"/>
         <activity
             android:name=".MyPromiseActivity"
             android:screenOrientation="portrait"
-            android:theme="@style/Theme.AppCompat.Light.NoActionBar"/>
+            android:theme="@style/Theme.ZenMode"/>
         <activity
             android:name=".InvestGoldActivity"
             android:screenOrientation="portrait"
-            android:theme="@style/Theme.AppCompat.Light.NoActionBar"/>
+            android:theme="@style/Theme.ZenMode"/>
         <activity
             android:name=".ZenProActivity"
             android:exported="false"
             android:screenOrientation="portrait"
-            android:theme="@style/Theme.AppCompat.Light.NoActionBar"/>
+            android:theme="@style/Theme.ZenMode"/>
         <activity
             android:name=".AccountabilityActivity"
             android:screenOrientation="portrait"
-            android:theme="@style/Theme.AppCompat.Light.NoActionBar"/>
+            android:theme="@style/Theme.ZenMode"/>
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -267,14 +267,14 @@
             android:name=".widget.glance.WidgetGalleryActivity"
             android:exported="false"
             android:screenOrientation="portrait"
-            android:theme="@style/Theme.AppCompat.Light.NoActionBar"/>
+            android:theme="@style/Theme.ZenMode"/>
         <!-- The backdrop choice behind the system's reconfigure button. -->
         <activity
             android:name=".widget.glance.WidgetStyleActivity"
             android:exported="true"
             android:excludeFromRecents="true"
             android:taskAffinity=""
-            android:theme="@style/Theme.AppCompat.DayNight.NoActionBar">
+            android:theme="@style/Theme.ZenMode">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
             </intent-filter>
