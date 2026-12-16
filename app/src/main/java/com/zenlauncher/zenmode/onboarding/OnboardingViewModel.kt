@@ -40,6 +40,8 @@ data class OnboardingUiState(
     val connectedBuddyName: String? = null,
     val signingIn: Boolean = false,
     val signInOnly: Boolean = false,
+    /** Onboarding is saved and done; only the optional Widgets epilogue may still be showing. */
+    val saved: Boolean = false,
     /** Onboarding is saved; hand over to the home screen (which plays "Entering ZenMode"). */
     val finished: Boolean = false
 ) {
@@ -112,6 +114,11 @@ class OnboardingViewModel(
     /** Returns false at the first step so the host can let the system handle back. */
     fun back(): Boolean {
         val state = _uiState.value
+        // Once saved there is nothing to go back to: the epilogue's back finishes.
+        if (state.saved) {
+            complete()
+            return true
+        }
         if (state.index == 0) return false
         moveTo(state.index - 1)
         return true
@@ -120,7 +127,7 @@ class OnboardingViewModel(
     private fun moveTo(index: Int) {
         _uiState.update { it.copy(index = index) }
         val step = _uiState.value.step
-        repository.setOnboardingCurrentStep(step.name)
+        if (!_uiState.value.saved) repository.setOnboardingCurrentStep(step.name)
         ServiceLocator.analyticsTracker.trackOnboardingStepViewed(step.name, index + 1)
         if (step == OnboardingStep.PERMISSIONS) {
             ServiceLocator.analyticsTracker.trackPermissionScreenViewed("checklist")
@@ -218,7 +225,7 @@ class OnboardingViewModel(
                         ?: (existingPins + suggested).distinct().take(HomeAppSuggestions.HOME_APP_LIMIT)
                 )
             }
-            if (!_uiState.value.finished) OnboardingDraft.setSelectedApps(context, _uiState.value.selectedApps)
+            if (!_uiState.value.saved) OnboardingDraft.setSelectedApps(context, _uiState.value.selectedApps)
         }
     }
 
@@ -265,14 +272,33 @@ class OnboardingViewModel(
 
     // ── Finish ────────────────────────────────────────────────────
 
-    /** Saves everything the flow collected and queues the celebration on the home screen. */
+    /** Saves everything the flow collected (once) and hands over to the home screen. */
     fun complete() {
+        if (_uiState.value.finished || !save()) return
+        _uiState.update { it.copy(finished = true) }
+    }
+
+    /**
+     * Home apps' "Maybe later": the person keeps their own home screen. Onboarding is saved and
+     * done here, so leaving to follow the Widgets how-to doesn't leave it half finished; the
+     * Widgets epilogue follows.
+     */
+    fun keepOwnHomeScreen() {
+        if (!save()) return
+        moveTo(_uiState.value.steps.indexOf(OnboardingStep.WIDGETS))
+    }
+
+    /**
+     * Saves everything the flow collected and queues the celebration on the home screen, once.
+     * False when a required grant went missing, which sends the person back to Permissions.
+     */
+    private fun save(): Boolean {
         val state = _uiState.value
-        if (state.finished) return
+        if (state.saved) return true
         // Grants can be revoked behind the app's back; never finish without the required ones.
         if (!ZenPermission.hasAllRequired(ZenPermission.grantedSet(context))) {
             returnToPermissions()
-            return
+            return false
         }
 
         PromisePreferences.setDailyHours(context, state.promiseHours)
@@ -303,7 +329,8 @@ class OnboardingViewModel(
         HomeGuidePreferences.setPending(context, true)
         OnboardingDraft.clear(context)
 
-        _uiState.update { it.copy(finished = true) }
+        _uiState.update { it.copy(saved = true) }
+        return true
     }
 
     private fun returnToPermissions() {

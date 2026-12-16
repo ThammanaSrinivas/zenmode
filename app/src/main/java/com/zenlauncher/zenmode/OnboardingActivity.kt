@@ -232,13 +232,9 @@ class OnboardingActivity : ComponentActivity() {
                     onBack = { viewModel.back() },
                     onToggle = viewModel::toggleApp,
                     onSetDefault = ::setAsDefaultLauncher,
-                    onMaybeLater = viewModel::next
+                    onMaybeLater = viewModel::keepOwnHomeScreen
                 )
-                OnboardingStep.WIDGETS -> WidgetsStep(
-                    progress = progress,
-                    onBack = { viewModel.back() },
-                    onDone = viewModel::complete
-                )
+                OnboardingStep.WIDGETS -> WidgetsStep(progress = progress, onDone = viewModel::complete)
             }
         }
     }
@@ -327,8 +323,10 @@ class OnboardingActivity : ComponentActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        if (!viewModel.uiState.value.finished && !isChangingConfigurations) {
-            ServiceLocator.analyticsTracker.trackOnboardingAbandoned(viewModel.uiState.value.step.name)
+        val state = viewModel.uiState.value
+        // Saved counts as done: leaving from the Widgets epilogue isn't abandoning onboarding.
+        if (!state.finished && !state.saved && !isChangingConfigurations) {
+            ServiceLocator.analyticsTracker.trackOnboardingAbandoned(state.step.name)
         }
     }
 }

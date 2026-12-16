@@ -39,7 +39,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -86,10 +85,8 @@ import com.zenlauncher.zenmode.widget.WidgetDataLoader
 import com.zenlauncher.zenmode.widget.WidgetRenderer
 import com.zenlauncher.zenmode.widget.art.Backdrop
 import com.zenlauncher.zenmode.widget.faces.FaceInput
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /*
@@ -203,25 +200,30 @@ internal fun rememberPlacedWidgets(): Int? {
 
 // ── Style ───────────────────────────────────────────────────────
 
-/** The style every widget follows; [pick] saves it and redraws the widgets already placed. */
+/**
+ * The style every widget follows; [pick] saves it and redraws the widgets already placed, in the
+ * widgets' own scope so leaving the screen at once doesn't cut the redraw short.
+ */
 @Stable
-internal class WidgetStyleState(initial: Backdrop, private val context: Context, private val scope: CoroutineScope) {
+internal class WidgetStyleState(initial: Backdrop, private val context: Context) {
     var current by mutableStateOf(initial)
         private set
 
     fun pick(backdrop: Backdrop) {
-        if (backdrop == current) return
         current = backdrop
+        // Against the saved style, not this screen's copy: another screen may have changed it.
+        if (backdrop == WidgetPrefs.style(context)) return
         WidgetPrefs.setStyle(context, backdrop)
-        scope.launch { ZenWidgets.updateAll(context.applicationContext) }
+        ZenWidgets.refresh(context, force = true)
     }
 }
 
+/** Read again each time the screen comes back, so Settings and the gallery agree. */
 @Composable
 internal fun rememberWidgetStyle(): WidgetStyleState {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    return remember { WidgetStyleState(WidgetPrefs.style(context), context, scope) }
+    val resumes = rememberResumeCount()
+    return remember(resumes) { WidgetStyleState(WidgetPrefs.style(context), context) }
 }
 
 /** Light, Glass or Plain for every widget at once, and a line on the one picked. */

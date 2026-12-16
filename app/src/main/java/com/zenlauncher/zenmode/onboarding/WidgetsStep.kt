@@ -31,10 +31,10 @@ import kotlinx.coroutines.launch
 /**
  * 08 · Widgets, for anyone keeping their own home screen for now: how the widgets look, the
  * three moves that place one, and an Add that asks the home screen to do it for them. Optional;
- * the flow is already done, and either button finishes it.
+ * onboarding is already saved, so there's no going back, and either button (or back) finishes.
  */
 @Composable
-internal fun WidgetsStep(progress: StepProgress, onBack: () -> Unit, onDone: () -> Unit) {
+internal fun WidgetsStep(progress: StepProgress, onDone: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val canPin = rememberCanPinWidgets()
@@ -43,7 +43,7 @@ internal fun WidgetsStep(progress: StepProgress, onBack: () -> Unit, onDone: () 
 
     OnboardingPage(
         topBar = {
-            progress.TopBar(onBack = onBack, trailing = { OnboardingChip(text = if (added) "Added" else "Optional") })
+            progress.TopBar(onBack = null, trailing = { OnboardingChip(text = if (added) "Added" else "Optional") })
         },
         bottomBar = {
             if (canPin && !added) {
