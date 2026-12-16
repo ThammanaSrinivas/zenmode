@@ -9,8 +9,8 @@ import java.time.LocalDate
 /**
  * The island's settings and its memory of the day, in the shared settings file.
  *
- * The master switch has no stored value until the person touches it: until then it follows
- * the phone ([IslandDevice.Tier.FULL] starts on, [IslandDevice.Tier.LITE] starts off).
+ * The island is optional: it stays off until the person turns it on in Settings → Phone →
+ * Zen Island, on every phone. [IslandDevice.Tier] only decides how much it draws once on.
  */
 object IslandPrefs {
 
@@ -31,13 +31,7 @@ object IslandPrefs {
 
     fun prefs(ctx: Context): SharedPreferences = ctx.zenPrefs()
 
-    fun isOn(ctx: Context): Boolean {
-        val p = prefs(ctx)
-        return if (p.contains(KEY_ON)) p.getBoolean(KEY_ON, false) else IslandDevice.tier(ctx) == IslandDevice.Tier.FULL
-    }
-
-    /** The person chose, rather than the phone's default. */
-    fun isChosen(ctx: Context): Boolean = prefs(ctx).contains(KEY_ON)
+    fun isOn(ctx: Context): Boolean = prefs(ctx).getBoolean(KEY_ON, false)
 
     fun setOn(ctx: Context, on: Boolean) = prefs(ctx).edit { putBoolean(KEY_ON, on) }
 

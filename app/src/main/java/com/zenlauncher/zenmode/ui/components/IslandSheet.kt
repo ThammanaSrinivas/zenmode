@@ -61,8 +61,7 @@ fun IslandSheet(onDismiss: () -> Unit) {
                 text = "Zen Island",
                 checked = on,
                 subtitle = when {
-                    tier == IslandDevice.Tier.LITE && !IslandPrefs.isChosen(context) ->
-                        "Starts off on this phone to save its memory. Turn it on any time."
+                    !on -> "Optional. Off until you turn it on."
                     tier == IslandDevice.Tier.LITE -> "Runs lighter on this phone: no glow, still bars."
                     else -> "On top of every app, out of the way when you watch or play."
                 },

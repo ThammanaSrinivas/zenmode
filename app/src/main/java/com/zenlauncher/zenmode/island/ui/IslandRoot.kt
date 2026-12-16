@@ -176,7 +176,10 @@ fun IslandSurface(
     val lastW = remember { mutableIntStateOf(0) }
     val lastH = remember { mutableIntStateOf(0) }
     val settled = abs((w - targetW).value) < 0.5f && abs((h - targetH).value) < 0.5f
-    val halfTarget = max(targetW / 2, if (bubble != null) targetW / 2 + bubbleGap + pillH else 0.dp)
+    // An open card casts an 18dp shadow: give it room at the sides as well as below, or the
+    // window's edge cuts it off in a hard vertical line.
+    val shadowRoom = if (open) SHADOW_ROOM else 0.dp
+    val halfTarget = max(targetW / 2 + shadowRoom, if (bubble != null) targetW / 2 + bubbleGap + pillH else 0.dp)
     val needW = with(density) { (halfTarget * 2).roundToPx() }
     val needH = with(density) { (targetH + if (open) 26.dp else 2.dp).roundToPx() }
     val reqW = if (settled) needW else maxOf(lastW.intValue, needW)
@@ -281,6 +284,8 @@ fun IslandSurface(
 }
 
 /** The pill's width for [c]: symmetric round a camera, as narrow as the content elsewhere. */
+private val SHADOW_ROOM = 20.dp
+
 private fun pillWidth(c: Compact, gap: Dp, pad: Dp, onCamera: Boolean): Dp =
     if (onCamera) gap + (max(c.leadWidth, c.trailWidth) + pad) * 2 else c.leadWidth + gap + c.trailWidth + pad * 2
 

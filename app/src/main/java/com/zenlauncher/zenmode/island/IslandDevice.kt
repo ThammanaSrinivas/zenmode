@@ -14,9 +14,9 @@ import kotlin.math.abs
 object IslandDevice {
 
     /**
-     * [FULL]: we are confident the phone carries the island smoothly, so it starts on.
-     * [LITE]: a low-memory or older phone. The island starts off, the person can turn it on,
-     * and it then runs with fewer effects (no glow, no moving bars).
+     * The island starts off on every phone; the tier only sets how it runs once turned on.
+     * [FULL]: we are confident the phone carries every effect smoothly.
+     * [LITE]: a low-memory or older phone, so it runs with fewer effects (no glow, no moving bars).
      */
     enum class Tier { FULL, LITE }
 

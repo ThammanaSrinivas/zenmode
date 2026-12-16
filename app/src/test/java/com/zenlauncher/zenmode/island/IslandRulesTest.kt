@@ -22,7 +22,7 @@ class IslandRulesTest {
         IslandDevice.Facts(sdk, lowRam, ramMb, pc, cores)
 
     @Test
-    fun `confident phones start on, low-memory and older phones start off`() {
+    fun `confident phones get every effect, low-memory and older phones run lighter`() {
         assertEquals(IslandDevice.Tier.FULL, IslandDevice.tier(facts()))
         assertEquals(IslandDevice.Tier.FULL, IslandDevice.tier(facts(ramMb = 3_700, pc = 31, cores = 4)))
         assertEquals(IslandDevice.Tier.FULL, IslandDevice.tier(facts(ramMb = 3_700, sdk = 31, cores = 8)))
