@@ -1,7 +1,5 @@
 package com.zenlauncher.zenmode.onboarding
 
-import com.zenlauncher.zenmode.BuildConfig
-
 /** Copy and people shown on the welcome cover. Edit here, not in the composables. */
 internal object OnboardingContent {
 
@@ -17,20 +15,15 @@ internal object OnboardingContent {
     data class Review(val quote: String, val author: String)
 
     /**
-     * Play Store reviews for the welcome carousel. Must be verbatim, attributed reviews
-     * from the live listing — until they're pasted in, release builds show only the
-     * verified rating and debug builds show layout samples.
+     * Five-star reviews from the live Play listing, attributed as posted. Long ones are cut to
+     * whole sentences; the words are the reviewers' own, with one typo corrected.
      */
-    private val verifiedReviews: List<Review> = emptyList()
-
-    private val layoutSamples = listOf(
-        Review("I finally put my phone down before bed. My evenings feel like mine again.", "Sample review"),
-        Review("My Zen Bro and I keep each other honest. It's oddly sweet.", "Sample review"),
-        Review("Calm, beautiful home screen. I open Instagram half as much.", "Sample review")
+    val reviews = listOf(
+        Review("Best recommendation for minimalist lovers, parental controls and conscious usage. Overall good experience.", "Sruthi Sreenivasan"),
+        Review("A Good user friendly launcher, I suggest everyone to use it once.", "Rithis Saravanan"),
+        Review("The UI is simple, smooth, and easy to use. It makes the phone feel organized and lightweight without unnecessary clutter.", "lavanya lavavanya"),
+        Review("nice app for maintaining our screen time", "Karthick")
     )
-
-    val reviews: List<Review>
-        get() = verifiedReviews.ifEmpty { if (BuildConfig.DEBUG) layoutSamples else emptyList() }
 
     data class Story(val eyebrow: String, val headline: String, val body: String)
 
