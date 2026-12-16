@@ -78,8 +78,8 @@ object ScoreFace : Face {
         "Today's Zen Score is ${MomentCopy.formatTenths(score)} of 10.$spare ${MomentCopy.progress(data.moment)}."
     }
 
-    private val SQUARE_SIZES = listOf(WidgetKit.metricXXL, WidgetKit.metricXL, WidgetKit.metricL)
-    private val NARROW_SIZES = listOf(WidgetKit.metricXL, WidgetKit.metricL)
+    private val SQUARE_SIZES get() = listOf(WidgetKit.metricXXL, WidgetKit.metricXL, WidgetKit.metricL)
+    private val NARROW_SIZES get() = listOf(WidgetKit.metricXL, WidgetKit.metricL)
 
     /**
      * The largest of [sizes] the score fits [maxW] in, counting the shrink to 80% that
