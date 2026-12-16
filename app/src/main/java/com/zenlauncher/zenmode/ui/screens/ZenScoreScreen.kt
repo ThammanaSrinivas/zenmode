@@ -550,19 +550,20 @@ private fun PeriodToggle(isPro: Boolean) {
                 .padding(horizontal = 14.rdp, vertical = 4.rdp),
             contentAlignment = Alignment.Center
         ) {
-            Text("Weekly", fontFamily = Geist, fontWeight = if (isWeekly) FontWeight.Medium else FontWeight.Normal, fontSize = 10.rsp, color = if (isWeekly) colors.textPrimary else colorResource(R.color.toggle_inactive_text))
-            
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .offset(x = 10.rdp, y = (-2).rdp)
-                    .graphicsLayer { rotationZ = wiggle.value }
-                    .clip(RoundedCornerShape(percent = 50))
-                    .background(colorResource(R.color.gold_delta_text))
-                    .padding(horizontal = 3.rdp, vertical = 1.rdp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("PRO", fontFamily = Geist, fontWeight = FontWeight.Medium, fontSize = 5.6.rsp, color = Color.White)
+            // The tag sits beside the label, never on it: the pill grows to fit both at any font size.
+            Row(verticalAlignment = Alignment.Top) {
+                Text("Weekly", fontFamily = Geist, fontWeight = if (isWeekly) FontWeight.Medium else FontWeight.Normal, fontSize = 10.rsp, color = if (isWeekly) colors.textPrimary else colorResource(R.color.toggle_inactive_text))
+                Box(
+                    modifier = Modifier
+                        .padding(start = 3.rdp)
+                        .graphicsLayer { rotationZ = wiggle.value }
+                        .clip(RoundedCornerShape(percent = 50))
+                        .background(colorResource(R.color.gold_delta_text))
+                        .padding(horizontal = 3.rdp, vertical = 1.rdp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("PRO", fontFamily = Geist, fontWeight = FontWeight.Medium, fontSize = 5.6.rsp, lineHeight = 9.07.rsp, color = Color.White)
+                }
             }
         }
     }
