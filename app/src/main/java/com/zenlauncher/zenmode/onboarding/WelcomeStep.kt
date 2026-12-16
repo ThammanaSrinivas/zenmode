@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -43,6 +42,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -52,6 +52,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
@@ -227,6 +228,27 @@ private fun MissionHeadline(modifier: Modifier = Modifier) {
 // ── Reviews ───────────────────────────────────────────────────────
 
 @Composable
+private fun ReviewQuote(review: OnboardingContent.Review, modifier: Modifier = Modifier) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        Text(
+            text = "“${review.quote}”",
+            fontFamily = Geist,
+            fontStyle = FontStyle.Italic,
+            fontSize = 16.rsp,
+            lineHeight = 23.rsp,
+            color = ZenTheme.colors.textPrimary
+        )
+        Spacer(Modifier.height(6.rdp))
+        Text(
+            text = review.author,
+            fontFamily = Geist,
+            fontSize = 13.rsp,
+            color = ZenTheme.colors.textTertiary
+        )
+    }
+}
+
+@Composable
 private fun ReviewsCard(modifier: Modifier = Modifier) {
     val reviews = OnboardingContent.reviews
     var index by remember { mutableIntStateOf(0) }
@@ -269,32 +291,18 @@ private fun ReviewsCard(modifier: Modifier = Modifier) {
 
         if (reviews.isNotEmpty()) {
             Spacer(Modifier.height(12.rdp))
-            AnimatedContent(
-                targetState = index,
-                transitionSpec = {
-                    (fadeIn(tween(420)) + slideInVertically(tween(420)) { it / 4 })
-                        .togetherWith(fadeOut(tween(220)) + slideOutVertically(tween(220)) { -it / 4 })
-                },
-                label = "review"
-            ) { i ->
-                val review = reviews[i]
-                Column(modifier = Modifier.heightIn(min = 76.rdp)) {
-                    Text(
-                        text = "“${review.quote}”",
-                        fontFamily = Geist,
-                        fontStyle = FontStyle.Italic,
-                        fontSize = 16.rsp,
-                        lineHeight = 23.rsp,
-                        color = ZenTheme.colors.textPrimary
-                    )
-                    Spacer(Modifier.height(6.rdp))
-                    Text(
-                        text = review.author,
-                        fontFamily = Geist,
-                        fontSize = 13.rsp,
-                        color = ZenTheme.colors.textTertiary
-                    )
-                }
+            // Every quote laid out unseen underneath, so the card is as tall as the longest
+            // one and the cover doesn't jump as they turn.
+            Box {
+                reviews.forEach { ReviewQuote(it, Modifier.alpha(0f).clearAndSetSemantics {}) }
+                AnimatedContent(
+                    targetState = index,
+                    transitionSpec = {
+                        (fadeIn(tween(420)) + slideInVertically(tween(420)) { it / 4 })
+                            .togetherWith(fadeOut(tween(220)) + slideOutVertically(tween(220)) { -it / 4 })
+                    },
+                    label = "review"
+                ) { i -> ReviewQuote(reviews[i]) }
             }
             Spacer(Modifier.height(10.rdp))
             Row(horizontalArrangement = Arrangement.spacedBy(5.rdp)) {

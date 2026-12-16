@@ -46,6 +46,7 @@ import com.zenlauncher.zenmode.onboarding.PromiseStep
 import com.zenlauncher.zenmode.onboarding.SignInStep
 import com.zenlauncher.zenmode.onboarding.StoriesStep
 import com.zenlauncher.zenmode.onboarding.WelcomeStep
+import com.zenlauncher.zenmode.onboarding.WidgetsStep
 import com.zenlauncher.zenmode.onboarding.ZenPermission
 import com.zenlauncher.zenmode.ui.screens.AccessibilityDisclosureScreen
 import com.zenlauncher.zenmode.ui.screens.BuddyAddResult
@@ -231,8 +232,9 @@ class OnboardingActivity : ComponentActivity() {
                     onBack = { viewModel.back() },
                     onToggle = viewModel::toggleApp,
                     onSetDefault = ::setAsDefaultLauncher,
-                    onMaybeLater = viewModel::complete
+                    onMaybeLater = viewModel::keepOwnHomeScreen
                 )
+                OnboardingStep.WIDGETS -> WidgetsStep(progress = progress, onDone = viewModel::complete)
             }
         }
     }
@@ -321,8 +323,10 @@ class OnboardingActivity : ComponentActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        if (!viewModel.uiState.value.finished && !isChangingConfigurations) {
-            ServiceLocator.analyticsTracker.trackOnboardingAbandoned(viewModel.uiState.value.step.name)
+        val state = viewModel.uiState.value
+        // Saved counts as done: leaving from the Widgets epilogue isn't abandoning onboarding.
+        if (!state.finished && !state.saved && !isChangingConfigurations) {
+            ServiceLocator.analyticsTracker.trackOnboardingAbandoned(state.step.name)
         }
     }
 }

@@ -7,6 +7,7 @@ import com.zenlauncher.zenmode.onboarding.OnboardingStep.PROMISE
 import com.zenlauncher.zenmode.onboarding.OnboardingStep.SIGN_IN
 import com.zenlauncher.zenmode.onboarding.OnboardingStep.STORIES
 import com.zenlauncher.zenmode.onboarding.OnboardingStep.WELCOME
+import com.zenlauncher.zenmode.onboarding.OnboardingStep.WIDGETS
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -17,7 +18,7 @@ class OnboardingFlowTest {
     @Test
     fun `new signed-out user skips the circle until they have an account`() {
         assertEquals(
-            listOf(WELCOME, STORIES, SIGN_IN, PROMISE, PERMISSIONS, HOME_APPS),
+            listOf(WELCOME, STORIES, SIGN_IN, PROMISE, PERMISSIONS, HOME_APPS, WIDGETS),
             OnboardingFlow.steps(newUser)
         )
     }
@@ -25,7 +26,7 @@ class OnboardingFlowTest {
     @Test
     fun `signed-in new user gets the circle and no sign-in`() {
         assertEquals(
-            listOf(WELCOME, STORIES, PROMISE, CIRCLE, PERMISSIONS, HOME_APPS),
+            listOf(WELCOME, STORIES, PROMISE, CIRCLE, PERMISSIONS, HOME_APPS, WIDGETS),
             OnboardingFlow.steps(newUser.copy(isSignedIn = true))
         )
     }
@@ -33,13 +34,13 @@ class OnboardingFlowTest {
     @Test
     fun `signed-in returning user skips sign-in and permissions already granted`() {
         val returning = OnboardingContext(isReturningUser = true, isSignedIn = true, hasRequiredPermissions = true)
-        assertEquals(listOf(WELCOME, STORIES, PROMISE, CIRCLE, HOME_APPS), OnboardingFlow.steps(returning))
+        assertEquals(listOf(WELCOME, STORIES, PROMISE, CIRCLE, HOME_APPS, WIDGETS), OnboardingFlow.steps(returning))
     }
 
     @Test
     fun `signed-out returning user still gets the sign-in step`() {
         val returning = OnboardingContext(isReturningUser = true, isSignedIn = false, hasRequiredPermissions = true)
-        assertEquals(listOf(WELCOME, STORIES, SIGN_IN, PROMISE, HOME_APPS), OnboardingFlow.steps(returning))
+        assertEquals(listOf(WELCOME, STORIES, SIGN_IN, PROMISE, HOME_APPS, WIDGETS), OnboardingFlow.steps(returning))
     }
 
     @Test
@@ -48,11 +49,28 @@ class OnboardingFlowTest {
     }
 
     @Test
-    fun `welcome is not part of the progress bar`() {
+    fun `welcome and the widgets epilogue are not part of the progress bar`() {
         assertEquals(
             listOf(STORIES, SIGN_IN, PROMISE, PERMISSIONS, HOME_APPS),
             OnboardingFlow.progressSteps(OnboardingFlow.steps(newUser))
         )
+    }
+
+    @Test
+    fun `the bar reads as full on the widgets epilogue and starts on the cover`() {
+        val steps = OnboardingFlow.steps(newUser)
+        val segments = OnboardingFlow.progressSteps(steps).size
+        assertEquals(segments, OnboardingFlow.progressIndex(steps, WIDGETS))
+        assertEquals(100, OnboardingFlow.percentComplete(OnboardingFlow.progressIndex(steps, WIDGETS), segments))
+        assertEquals(segments - 1, OnboardingFlow.progressIndex(steps, HOME_APPS))
+        assertEquals(0, OnboardingFlow.progressIndex(steps, WELCOME))
+    }
+
+    @Test
+    fun `widgets come after home apps, never before`() {
+        val steps = OnboardingFlow.steps(newUser.copy(isSignedIn = true))
+        assertEquals(WIDGETS, steps.last())
+        assertEquals(steps.indexOf(HOME_APPS) + 1, steps.indexOf(WIDGETS))
     }
 
     @Test

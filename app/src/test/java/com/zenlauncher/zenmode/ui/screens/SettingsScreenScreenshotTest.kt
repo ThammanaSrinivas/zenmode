@@ -1,5 +1,8 @@
 package com.zenlauncher.zenmode.ui.screens
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalInspectionMode
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
 import com.zenlauncher.zenmode.coreapi.services.BillingPeriod
@@ -25,65 +28,68 @@ class SettingsScreenScreenshotTest {
     )
     private val week = listOf(3.2f, 2.6f, 4.1f, 2.2f, 1.8f, 2.9f, 1.9f)
 
+    /** In inspection mode the widgets section draws the demo week, with no home screen to ask. */
+    private fun settings(content: @Composable () -> Unit) {
+        paparazzi.golden {
+            CompositionLocalProvider(LocalInspectionMode provides true) {
+                ZenTheme(darkTheme = false) { content() }
+            }
+        }
+    }
+
     @Test
     fun `settings - free`() {
-        paparazzi.golden {
-            ZenTheme(darkTheme = false) {
-                SettingsScreen(
-                    weeklyHours = week,
-                    displayName = "Kamal",
-                    isProAvailable = true,
-                    offers = offers,
-                    isContentBlockingOn = true,
-                    onBackClick = {},
-                    onAccountabilityPartnerClick = {},
-                    onContributeClick = {},
-                    onRateClick = {},
-                    onShareClick = {}
-                )
-            }
+        settings {
+            SettingsScreen(
+                weeklyHours = week,
+                displayName = "Kamal",
+                isProAvailable = true,
+                offers = offers,
+                isContentBlockingOn = true,
+                onBackClick = {},
+                onAccountabilityPartnerClick = {},
+                onContributeClick = {},
+                onRateClick = {},
+                onShareClick = {}
+            )
         }
     }
 
     @Test
     fun `settings - pro trial`() {
-        paparazzi.golden {
-            ZenTheme(darkTheme = false) {
-                SettingsScreen(
-                    weeklyHours = week,
-                    displayName = "Kamal",
-                    isProAvailable = true,
-                    entitlement = Entitlement(
-                        status = ProStatus.TRIAL,
-                        period = BillingPeriod.ANNUAL,
-                        since = 1_789_603_200_000L,
-                        trialEndsOn = 1_792_195_200_000L,
-                        renewsOn = 1_792_195_200_000L
-                    ),
-                    offers = offers,
-                    onBackClick = {},
-                    onAccountabilityPartnerClick = {},
-                    onContributeClick = {},
-                    onRateClick = {},
-                    onShareClick = {}
-                )
-            }
+        settings {
+            SettingsScreen(
+                weeklyHours = week,
+                displayName = "Kamal",
+                isProAvailable = true,
+                entitlement = Entitlement(
+                    status = ProStatus.TRIAL,
+                    period = BillingPeriod.ANNUAL,
+                    since = 1_789_603_200_000L,
+                    trialEndsOn = 1_792_195_200_000L,
+                    renewsOn = 1_792_195_200_000L
+                ),
+                offers = offers,
+                onBackClick = {},
+                onAccountabilityPartnerClick = {},
+                onContributeClick = {},
+                onRateClick = {},
+                onShareClick = {}
+            )
         }
     }
 
     @Test
     fun `settings - pro unavailable`() {
-        paparazzi.golden {
-            ZenTheme(darkTheme = false) {
-                SettingsScreen(
-                    weeklyHours = week,
-                    onBackClick = {},
-                    onAccountabilityPartnerClick = {},
-                    onContributeClick = {},
-                    onRateClick = {},
-                    onShareClick = {}
-                )
-            }
+        settings {
+            SettingsScreen(
+                weeklyHours = week,
+                onBackClick = {},
+                onAccountabilityPartnerClick = {},
+                onContributeClick = {},
+                onRateClick = {},
+                onShareClick = {}
+            )
         }
     }
 

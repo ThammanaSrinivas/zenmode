@@ -94,14 +94,8 @@ class CircleWidgetReceiver : GlanceAppWidgetReceiver() {
  */
 object ZenWidgets {
 
-    /** Every widget in the family, in the order Settings lists them. */
-    val receivers = listOf(
-        ZenoWidgetReceiver::class.java, WeekWidgetReceiver::class.java, ScreenTimeWidgetReceiver::class.java, ScoreWidgetReceiver::class.java,
-        QuietWidgetReceiver::class.java, GoldWidgetReceiver::class.java, CircleWidgetReceiver::class.java
-    )
-
     private val widgets: List<GlanceAppWidget>
-        get() = listOf(ZenoWidget(), ScoreWidget(), WeekWidget(), ScreenTimeWidget(), QuietWidget(), GoldWidget(), CircleWidget())
+        get() = WidgetFamily.all.map { it.widget }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val _tick = MutableStateFlow(0L)
@@ -142,10 +136,12 @@ object ZenWidgets {
     }
 
     /** Any of our widgets placed anywhere? Saves the work when none are. */
-    suspend fun hasAny(context: Context): Boolean {
+    suspend fun hasAny(context: Context): Boolean = placedCount(context) > 0
+
+    /** How many of our widgets are on home screens (and lock screens) right now. */
+    suspend fun placedCount(context: Context): Int {
         val manager = GlanceAppWidgetManager(context)
-        return listOf(ZenoWidget::class.java, ScoreWidget::class.java, WeekWidget::class.java, ScreenTimeWidget::class.java, QuietWidget::class.java, GoldWidget::class.java, CircleWidget::class.java)
-            .any { runCatching { manager.getGlanceIds(it).isNotEmpty() }.getOrDefault(false) }
+        return widgets.sumOf { runCatching { manager.getGlanceIds(it.javaClass).size }.getOrDefault(0) }
     }
 
     /** Called from Application.onCreate and on boot: the periodic refresh and the next alarm. */
@@ -173,7 +169,7 @@ object ZenWidgets {
         val prefs = context.zenPrefs()
         scope.launch {
             val manager = GlanceAppWidgetManager(context)
-            receivers.forEach { receiver ->
+            WidgetFamily.all.map { it.receiver }.forEach { receiver ->
                 val key = KEY_PREVIEWS_VERSION + "_" + receiver.simpleName
                 if (prefs.getString(key, null) == stamp) return@forEach
                 val result = runCatching { manager.setWidgetPreviews(receiver.kotlin) }.getOrNull()
@@ -209,7 +205,9 @@ object ZenWidgets {
 
     // ── Per-widget backdrop ─────────────────────────────────────────
 
-    fun backdropKey(appWidgetId: Int) = "widget_backdrop_$appWidgetId"
+    internal const val BACKDROP_PREFIX = "widget_backdrop_"
+
+    fun backdropKey(appWidgetId: Int) = "$BACKDROP_PREFIX$appWidgetId"
 
     internal const val ACTION_TICK = "com.zenlauncher.zenmode.widget.TICK"
     private const val REQUEST_BOUNDARY = 4101
@@ -219,11 +217,28 @@ object ZenWidgets {
 
 /** The backdrop each placed widget wears (Scene, Glass or Plain), by app widget id. */
 object WidgetPrefs {
-    fun backdrop(context: Context, appWidgetId: Int): Backdrop =
-        Backdrop.of(context.zenPrefs().getString(ZenWidgets.backdropKey(appWidgetId), null))
+    /** The style every widget follows unless it was given its own: Settings → Widgets → Style. */
+    private const val KEY_STYLE = "widget_style_all"
+
+    /** A widget's own backdrop, from a long press, or else the one chosen for every widget. */
+    fun backdrop(context: Context, appWidgetId: Int): Backdrop {
+        val prefs = context.zenPrefs()
+        return Backdrop.of(prefs.getString(ZenWidgets.backdropKey(appWidgetId), null) ?: prefs.getString(KEY_STYLE, null))
+    }
 
     fun setBackdrop(context: Context, appWidgetId: Int, backdrop: Backdrop) {
         context.zenPrefs().edit { putString(ZenWidgets.backdropKey(appWidgetId), backdrop.name) }
+    }
+
+    fun style(context: Context): Backdrop = Backdrop.of(context.zenPrefs().getString(KEY_STYLE, null))
+
+    /** One backdrop for every widget, new and placed: each widget's own choice gives way to it. */
+    fun setStyle(context: Context, backdrop: Backdrop) {
+        val prefs = context.zenPrefs()
+        prefs.edit {
+            putString(KEY_STYLE, backdrop.name)
+            prefs.all.keys.filter { it.startsWith(ZenWidgets.BACKDROP_PREFIX) }.forEach { remove(it) }
+        }
     }
 }
 

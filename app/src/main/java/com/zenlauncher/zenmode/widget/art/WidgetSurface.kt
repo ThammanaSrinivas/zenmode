@@ -70,6 +70,15 @@ enum class Backdrop {
  */
 internal object SurfacePainter {
 
+    /** How much of the evening's amber and ember reaches an ink ground. */
+    private const val DARK_WARMTH = 0.25f
+
+    /** How far a warm glow reaches on ink, as a share of its reach on paper. */
+    private const val DARK_WARM_HALO = 0.5f
+
+    /** Streak stars on ink by day sit back; the night stage has them at full strength. */
+    private const val DAY_STARS = 0.55f
+
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
     private val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
 
@@ -128,7 +137,7 @@ internal object SurfacePainter {
         daylight(canvas, s, surface, r)
         wash(canvas, s, surface)
         s.glow?.let { glow(canvas, it, surface) }
-        if (surface.showsStars) stars(canvas, s)
+        if (surface.showsStars) stars(canvas, s, if (surface == Surface.NIGHT) 1f else DAY_STARS)
         s.moon?.let { moon(canvas, it) }
         fill.shader = null
     }
@@ -146,10 +155,12 @@ internal object SurfacePainter {
             }
             s.part == DayPart.AFTERNOON -> radial(canvas, 0f, 0f, r * 1.1f, 1f, 1f, t.brandTint, 0.9f)
             s.part == DayPart.EVENING -> {
-                // How the day went: the light goes low and warm.
+                // How the day went: the light goes low and warm. On ink, warmth is a hint only:
+                // at paper's strength the amber and ember tints turn the ground brown.
+                val warm = if (surface.isDark) DARK_WARMTH else 1f
                 linear(canvas, s.w, s.h, 0f, t.sunk, 0.5f, 0f)
-                linear(canvas, s.w, s.h, 0f, t.amberTint, 0f, 0.85f)
-                radial(canvas, s.w, s.h, r * 0.8f, 1f, 1f, t.emberTint, 1f)
+                linear(canvas, s.w, s.h, 0f, t.amberTint, 0f, 0.85f * warm)
+                radial(canvas, s.w, s.h, r * 0.8f, 1f, 1f, t.emberTint, warm)
             }
             else -> radial(canvas, s.w * 0.5f, 0f, r * 0.95f, 1f, 1f, t.brandTint, 0.8f)
         }
@@ -164,9 +175,9 @@ internal object SurfacePainter {
         canvas.scale(1f, ry / rx, s.w / 2, s.h)
         if (surface.isDark) {
             val (color, a) = when (s.mood) {
-                WidgetLight.Mood.CALM -> WidgetPalette.washCalmDark to 0.16f
-                WidgetLight.Mood.DRIFT -> WidgetPalette.washDriftDark to 0.10f
-                else -> WidgetPalette.washOverDark to 0.17f
+                WidgetLight.Mood.CALM -> WidgetPalette.washCalmDark to 0.12f
+                WidgetLight.Mood.DRIFT -> WidgetPalette.washDriftDark to 0.05f
+                else -> WidgetPalette.washOverDark to 0.10f
             }
             shade(RadialGradient(s.w / 2, s.h, rx, intArrayOf(withAlpha(color, a), withAlpha(color, a * 0.45f), withAlpha(color, 0f)), floatArrayOf(0f, 0.38f, 0.72f), Shader.TileMode.CLAMP))
         } else {
@@ -175,7 +186,7 @@ internal object SurfacePainter {
                 WidgetLight.Mood.DRIFT -> WidgetPalette.washDrift to WidgetPalette.washDrift
                 else -> WidgetPalette.washOver to WidgetPalette.washOver
             }
-            shade(RadialGradient(s.w / 2, s.h, rx, intArrayOf(withAlpha(core, 0.9f), withAlpha(mid, 0.5f), withAlpha(mid, 0f)), floatArrayOf(0f, 0.38f, 0.72f), Shader.TileMode.CLAMP))
+            shade(RadialGradient(s.w / 2, s.h, rx, intArrayOf(withAlpha(core, 0.65f), withAlpha(mid, 0.4f), withAlpha(mid, 0f)), floatArrayOf(0f, 0.38f, 0.72f), Shader.TileMode.CLAMP))
         }
         canvas.drawCircle(s.w / 2, s.h, rx, fill)
         canvas.restore()
@@ -186,22 +197,30 @@ internal object SurfacePainter {
         val dark = surface.isDark
         val (color, strength) = when (g.hue) {
             WidgetLight.Hue.AMBER -> WidgetPalette.glowAmber to when {
-                dark -> if (g.celebration) 0.3f else 0.16f
+                dark -> if (g.celebration) 0.24f else 0.10f
                 surface == Surface.GOLD -> if (g.celebration) 0.7f else 0.5f
                 else -> if (g.celebration) 0.55f else 0.32f
             }
-            WidgetLight.Hue.EMBER -> WidgetPalette.glowEmber to if (dark) 0.2f else 0.18f
+            WidgetLight.Hue.EMBER -> WidgetPalette.glowEmber to if (dark) 0.13f else 0.18f
             WidgetLight.Hue.ZEN -> WidgetPalette.glowZen to if (dark) 0.14f else 0.22f
             WidgetLight.Hue.DUSK -> (if (dark) WidgetPalette.glowDuskDark else WidgetPalette.glowDusk) to if (dark) 0.14f else 0.45f
         }
-        radial(canvas, g.x, g.y, if (dark && g.celebration) g.radius * 0.75f else g.radius, 1f, 1f, color, strength)
+        // On ink a warm hue across the whole card mixes to olive, so amber and ember stay a halo
+        // behind the hero there; the colour lives in the cells, the flame and the coin.
+        val warm = g.hue == WidgetLight.Hue.AMBER || g.hue == WidgetLight.Hue.EMBER
+        val radius = when {
+            dark && g.celebration -> g.radius * 0.75f
+            dark && warm -> g.radius * DARK_WARM_HALO
+            else -> g.radius
+        }
+        radial(canvas, g.x, g.y, radius, 1f, 1f, color, strength)
     }
 
     /** Soft points of light, each with its own faint halo. */
-    private fun stars(canvas: Canvas, s: WidgetLight.Spec) {
+    private fun stars(canvas: Canvas, s: WidgetLight.Spec, strength: Float) {
         val color = if (s.amberStars) WidgetPalette.streakStar else WidgetPalette.starPale
         for (star in WidgetLight.stars(s)) {
-            val a = if (star.bright) 0.95f else 0.55f
+            val a = (if (star.bright) 0.95f else 0.55f) * strength
             radial(canvas, star.x, star.y, star.r * 4.5f, 1f, 1f, color, a * 0.28f)
             fill.shader = null
             fill.color = withAlpha(color, a)

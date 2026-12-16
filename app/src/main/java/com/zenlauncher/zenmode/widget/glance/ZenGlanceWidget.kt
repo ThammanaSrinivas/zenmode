@@ -68,15 +68,15 @@ import kotlinx.coroutines.delay
  * A live widget recomposes on [ZenWidgets.tick], so a refresh reaches widgets whose Glance
  * session is still open as well as ones that have to start a new one.
  */
-abstract class ZenGlanceWidget(private val face: Face, previewSize: DpSize) : GlanceAppWidget() {
+abstract class ZenGlanceWidget(internal val face: Face, internal val placedSize: DpSize) : GlanceAppWidget() {
 
     override val sizeMode: SizeMode = SizeMode.Exact
 
     /** The picker draws the preview at the widget's first-placed size, not at its smallest. */
-    override val previewSizeMode: PreviewSizeMode = SizeMode.Responsive(setOf(previewSize))
+    override val previewSizeMode: PreviewSizeMode = SizeMode.Responsive(setOf(placedSize))
 
     /** The bloom's hours are only read by the widget that draws them. */
-    protected open val needsBloom: Boolean = false
+    internal open val needsBloom: Boolean = false
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val appWidgetId = runCatching { GlanceAppWidgetManager(context).getAppWidgetId(id) }.getOrDefault(AppWidgetManager.INVALID_APPWIDGET_ID)

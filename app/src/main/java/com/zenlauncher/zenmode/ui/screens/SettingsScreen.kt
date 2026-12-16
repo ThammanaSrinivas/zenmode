@@ -249,6 +249,8 @@ fun SettingsScreen(
                         weeklyReports?.invoke()
                     }
 
+                    WidgetsSettingsGroup()
+
                     ZenSettingsGroup(label = "Focus") {
                         ZenSettingToggleItem(
                             text = "Resistance screen",
