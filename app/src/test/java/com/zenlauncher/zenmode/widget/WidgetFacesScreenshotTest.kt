@@ -118,6 +118,29 @@ class WidgetFacesScreenshotTest {
         ))
     }
 
+    /**
+     * Pixel Launcher's cells are near square: a 2 × 2 is about 174 × 182dp on a Pixel 5, not the
+     * 184 × 220 the formula gives. Every face has to hold at that size, with a perfect 10.0 too,
+     * the score each day starts from.
+     */
+    @Test
+    fun `every face - square cells and a perfect day`() = paparazzi.golden {
+        val d = WidgetFixtures.data(Moment.GOING)
+        val perfect = d.copy(todayScore = 100, minutesToday = 0)
+        val over = WidgetFixtures.data(Moment.OUT, minutesToday = 278, yesterday = 68)
+        val sq = 174f; val tall = 182f; val wide = 360f; val row = 84f
+        Sheet(listOf(
+            Tile(ScoreFace, perfect, 184f, 220f), Tile(ScoreFace, perfect, sq, tall), Tile(ScoreFace, over, sq, tall, dark = true),
+            Tile(ScoreFace, d, sq, tall), Tile(ZenoFace, d, sq, tall), Tile(WeekFace, d, sq, tall),
+            Tile(ScreenTimeFace, d, sq, tall), Tile(GoldFace, d, sq, tall), Tile(QuietFace, d, sq, tall, dark = true),
+            Tile(CircleFace, d, sq, tall), Tile(ScoreFace, perfect, sq, row), Tile(ZenoFace, d, sq, row),
+            Tile(ScoreFace, perfect, wide, tall), Tile(WeekFace, d, wide, tall),
+            Tile(ScreenTimeFace, d, wide, tall), Tile(CircleFace, d, wide, tall, dark = true),
+            Tile(QuietFace, d, wide, row), Tile(ScoreFace, perfect, wide, row), Tile(WeekFace, d, wide, row, dark = true),
+            Tile(ScoreFace, perfect, 130f, 220f), Tile(ScoreFace, perfect, 276f, 220f), Tile(ScoreFace, perfect, 276f, 102f)
+        ))
+    }
+
     @Test
     fun `this week - streak, days, week and bloom`() = paparazzi.golden {
         val going = WidgetFixtures.data(Moment.GOING)

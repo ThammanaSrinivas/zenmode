@@ -78,6 +78,16 @@ object ScoreFace : Face {
         "Today's Zen Score is ${MomentCopy.formatTenths(score)} of 10.$spare ${MomentCopy.progress(data.moment)}."
     }
 
+    private val SQUARE_SIZES = listOf(WidgetKit.metricXXL, WidgetKit.metricXL, WidgetKit.metricL)
+    private val NARROW_SIZES = listOf(WidgetKit.metricXL, WidgetKit.metricL)
+
+    /**
+     * The largest of [sizes] the score fits [maxW] in, counting the shrink to 80% that
+     * [WidgetKit.text] makes before it ellipsises: 10.0, where every day starts, is a digit wider than 7.4.
+     */
+    private fun scoreStyle(s: FaceScope, score: String, maxW: Float, sizes: List<WidgetKit.Style>): WidgetKit.Style =
+        sizes.firstOrNull { s.kit.width(score, it) * 0.8f <= maxW } ?: sizes.last()
+
     /** "▲ 0.3" against yesterday, or nothing when there's no yesterday to compare with. */
     private fun delta(s: FaceScope, right: Float, y: Float) = with(s) {
         val today = data.todayScore ?: return@with
@@ -101,9 +111,10 @@ object ScoreFace : Face {
         val zw = if (w < 330f) 44f else 52f
         ZenoPainter.draw(canvas, 14f, (h - zw * ZenoPainter.ASPECT) / 2, zw, day.feeling, day.skin)
         val col = 14f + zw + 10f
-        kit.header(canvas, col, 24f, "Zen Score", t.mono, 90f)
-        kit.text(canvas, day.score, col, 42f, WidgetKit.metricL, day.color)
-        val right = col + (if (w < 330f) 78f else 92f)
+        // The bar starts past both the number's column and the header, which is the wider at 276dp.
+        val headerEnd = kit.header(canvas, col, 24f, "Zen Score", t.mono, 90f)
+        val right = maxOf(col + (if (w < 330f) 78f else 92f), headerEnd + 10f)
+        kit.text(canvas, day.score, col, 42f, WidgetKit.metricL, day.color, right - col - 8f)
         val gw = w - 14f - right
         kit.scoreBar(canvas, right, 30f, gw, data.todayScore, t)
         val spareStyle = WidgetKit.monoS.copy(caps = false, tracking = 0.02f)
@@ -119,7 +130,7 @@ object ScoreFace : Face {
     private fun square(s: FaceScope, day: Day) = with(s) {
         kit.header(canvas, 14f, 14f, "Zen Score", t.mono, if (narrow) w - 28f else w - 80f)
         if (!narrow) delta(this, w - 14f, 11f)
-        val big = if (narrow) WidgetKit.metricXL else WidgetKit.metricXXL
+        val big = scoreStyle(this, day.score, w - 50f, if (narrow) NARROW_SIZES else SQUARE_SIZES)
         val numW = kit.text(canvas, day.score, 14f, 40f, big, day.color, w - 50f)
         if (!narrow) kit.text(canvas, "/10", 14f + numW + 4f, 40f + big.line - 22f, WidgetKit.metricS, t.mono)
         val barTop = if (narrow) 104f else 118f
@@ -139,9 +150,11 @@ object ScoreFace : Face {
     private fun wideFace(s: FaceScope, day: Day) = with(s) {
         kit.header(canvas, 16f, 16f, "Zen Score · today", t.mono, w - 90f)
         delta(this, w - 16f, 13f)
-        val numW = kit.text(canvas, day.score, 16f, 44f, WidgetKit.metricXXL, day.color)
-        kit.text(canvas, "/10", 16f + numW + 6f, 44f + 34f, WidgetKit.metric, t.mono)
         val zw = if (w < 330f) 92f else 112f
+        val numMax = w - 16f - zw - 16f - kit.width("/10", WidgetKit.metric) - 6f - 16f
+        val big = scoreStyle(this, day.score, numMax, SQUARE_SIZES)
+        val numW = kit.text(canvas, day.score, 16f, 44f, big, day.color, numMax)
+        kit.text(canvas, "/10", 16f + numW + 6f, 44f + big.line - 30f, WidgetKit.metric, t.mono)
         ZenoPainter.draw(canvas, w - 16f - zw, 44f, zw, day.feeling, day.skin)
         kit.scoreBar(canvas, 16f, 128f, w - 32f, data.todayScore, t, label = true)
         if (rows >= 3) {

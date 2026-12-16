@@ -66,12 +66,7 @@ class FaceScope(val kit: WidgetKit, val canvas: Canvas, val input: FaceInput, pr
     val data: WidgetData get() = input.data
 
     /** One row (≈102dp), two (≈220), three (≈338) or four (≈456). */
-    val rows: Int get() = when {
-        h < 150 -> 1
-        h < 290 -> 2
-        h < 400 -> 3
-        else -> 4
-    }
+    val rows: Int get() = rowsFor(h)
 
     /** Four columns or more (≈276dp and up on a five-column launcher). */
     val wide: Boolean get() = w >= 250
@@ -103,6 +98,25 @@ class FaceScope(val kit: WidgetKit, val canvas: Canvas, val input: FaceInput, pr
     }
 
     fun result(description: String, tap: WidgetAction) = FaceResult(description, tap, hits.toList(), clock, surface)
+
+    companion object {
+        /** The height a face is composed for at each row count: 102, 220, 338 and 456dp. */
+        private val COMPOSED_HEIGHTS = floatArrayOf(102f, 220f, 338f, 456f)
+
+        fun rowsFor(h: Float): Int = when {
+            h < 150 -> 1
+            h < 290 -> 2
+            h < 400 -> 3
+            else -> 4
+        }
+
+        /**
+         * The height the faces were laid out at for a cell [h] tall. Launchers with near-square
+         * cells give less (a 2 × 2 is about 182dp tall on Pixel Launcher), so the renderer
+         * draws at this height and scales the whole face down to fit.
+         */
+        fun composedHeight(h: Float): Float = COMPOSED_HEIGHTS[rowsFor(h) - 1]
+    }
 
     /** The moment's hue, as a glow. */
     val momentHue: WidgetLight.Hue
