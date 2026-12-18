@@ -48,6 +48,7 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -390,7 +391,7 @@ private fun DailyWeeklyToggle(isPro: Boolean, onWeeklyClick: () -> Unit, modifie
 
     Row(
         modifier = modifier
-            .width(258.5.rdp)
+            .widthIn(min = 258.5.rdp)
             .clip(CircleShape)
             .border(0.9.dp, colorResource(R.color.toggle_border_green), CircleShape),
         verticalAlignment = Alignment.CenterVertically
@@ -418,8 +419,9 @@ private fun DailyWeeklyToggle(isPro: Boolean, onWeeklyClick: () -> Unit, modifie
         
         Box(
             modifier = Modifier
-                .width(107.93.rdp)
+                .widthIn(min = 107.93.rdp)
                 .height(33.56.rdp)
+                .padding(horizontal = 10.rdp)
                 .clip(CircleShape)
                 .background(if (isWeekly) Color.White else Color.Transparent)
                 .then(if (isWeekly) Modifier.border(0.9.dp, colorResource(R.color.toggle_pill_border), CircleShape) else Modifier)
@@ -437,32 +439,34 @@ private fun DailyWeeklyToggle(isPro: Boolean, onWeeklyClick: () -> Unit, modifie
                 },
             contentAlignment = Alignment.Center
         ) {
-            Text(
-                text = "Weekly",
-                fontFamily = Geist,
-                fontWeight = if (isWeekly) FontWeight.Medium else FontWeight.Normal,
-                fontSize = 15.94.rsp,
-                letterSpacing = (-0.32).sp,
-                color = if (isWeekly) Color.Black else colorResource(R.color.toggle_inactive_text)
-            )
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .offset(x = 80.72.rdp, y = 8.16.rdp)
-                    .graphicsLayer { rotationZ = wiggle.value }
-                    .clip(CircleShape)
-                    .background(colorResource(R.color.gold_delta_text))
-                    .padding(horizontal = 3.2.rdp),
-                contentAlignment = Alignment.Center
-            ) {
+            // The tag sits beside the label, never on it: the pill grows to fit both at any font size.
+            Row(verticalAlignment = Alignment.Top) {
                 Text(
-                    text = "PRO",
+                    text = "Weekly",
                     fontFamily = Geist,
-                    fontSize = 5.7.rsp,
-                    lineHeight = 9.07.rsp,
-                    letterSpacing = (-0.11).sp,
-                    color = Color.White
+                    fontWeight = if (isWeekly) FontWeight.Medium else FontWeight.Normal,
+                    fontSize = 15.94.rsp,
+                    letterSpacing = (-0.32).sp,
+                    color = if (isWeekly) Color.Black else colorResource(R.color.toggle_inactive_text)
                 )
+                Box(
+                    modifier = Modifier
+                        .padding(start = 3.rdp, top = 1.rdp)
+                        .graphicsLayer { rotationZ = wiggle.value }
+                        .clip(CircleShape)
+                        .background(colorResource(R.color.gold_delta_text))
+                        .padding(horizontal = 3.2.rdp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "PRO",
+                        fontFamily = Geist,
+                        fontSize = 5.7.rsp,
+                        lineHeight = 9.07.rsp,
+                        letterSpacing = (-0.11).sp,
+                        color = Color.White
+                    )
+                }
             }
         }
     }
