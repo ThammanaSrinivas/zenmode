@@ -31,8 +31,17 @@ object WidgetRenderer {
     class Rendered(val bitmap: Bitmap, val face: FaceResult)
 
     @Synchronized
-    fun render(context: Context, face: Face, input: FaceInput, density: Float, budgetBytes: Long = budget(context)): Rendered {
-        val scale = scaleFor(input.w, input.h, density, budgetBytes / 3)
+    fun render(
+        context: Context,
+        face: Face,
+        input: FaceInput,
+        density: Float,
+        budgetBytes: Long = budget(context),
+        /** How many faces share the budget: one per size the launcher draws. */
+        faces: Int = 2
+    ): Rendered {
+        // One share per face, plus one spare: the RemoteViews limit counts every bitmap at once.
+        val scale = scaleFor(input.w, input.h, density, budgetBytes / (faces.coerceAtLeast(1) + 1))
         val bitmap = Bitmap.createBitmap(
             (input.w * scale).roundToInt().coerceAtLeast(1),
             (input.h * scale).roundToInt().coerceAtLeast(1),

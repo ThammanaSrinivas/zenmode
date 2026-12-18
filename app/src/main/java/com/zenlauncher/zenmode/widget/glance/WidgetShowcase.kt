@@ -163,9 +163,14 @@ private fun drawFaces(context: Context, tiles: List<WidgetTile>, style: Backdrop
     }
 }
 
-/** Asks the home screen to place [entry]. The home screen confirms with the person itself. */
+/**
+ * Asks the home screen to place [entry]. The home screen confirms with the person itself.
+ * Glance keeps the preview's state store in a process-wide cache that holds the context it was
+ * given, so it gets the application's: an Activity here leaked Settings (LeakCanary, 4.0 QA).
+ */
 internal suspend fun pinWidget(context: Context, entry: WidgetEntry) {
-    GlanceAppWidgetManager(context).requestPinGlanceAppWidget(entry.receiver, entry.widget, entry.widget.placedSize, null, null)
+    GlanceAppWidgetManager(context.applicationContext)
+        .requestPinGlanceAppWidget(entry.receiver, entry.widget, entry.widget.placedSize, null, null)
 }
 
 /** Whether the home screen in use takes widgets placed from inside an app. $PRODUCT_NAME's own doesn't. */

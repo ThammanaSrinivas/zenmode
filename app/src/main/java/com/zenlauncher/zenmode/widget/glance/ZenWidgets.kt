@@ -2,7 +2,9 @@ package com.zenlauncher.zenmode.widget.glance
 
 import android.app.AlarmManager
 import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
 import android.content.BroadcastReceiver
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -16,6 +18,8 @@ import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.updateAll
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
@@ -58,25 +62,41 @@ class QuietWidget : ZenGlanceWidget(QuietFace, FOUR_BY_ONE)
 class GoldWidget : ZenGlanceWidget(GoldFace, TWO_BY_TWO)
 class CircleWidget : ZenGlanceWidget(CircleFace, FOUR_BY_TWO)
 
-class ZenoWidgetReceiver : GlanceAppWidgetReceiver() {
+/**
+ * Every family receiver: the first widget of a kind placed, or the last one removed, starts or
+ * stops the refresh work and alarms, which run only while some widget is on a home screen.
+ */
+abstract class ZenWidgetReceiver : GlanceAppWidgetReceiver() {
+    override fun onEnabled(context: Context) {
+        super.onEnabled(context)
+        ZenWidgets.schedule(context)
+    }
+
+    override fun onDisabled(context: Context) {
+        super.onDisabled(context)
+        ZenWidgets.schedule(context)
+    }
+}
+
+class ZenoWidgetReceiver : ZenWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = ZenoWidget()
 }
-class ScoreWidgetReceiver : GlanceAppWidgetReceiver() {
+class ScoreWidgetReceiver : ZenWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = ScoreWidget()
 }
-class WeekWidgetReceiver : GlanceAppWidgetReceiver() {
+class WeekWidgetReceiver : ZenWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = WeekWidget()
 }
-class ScreenTimeWidgetReceiver : GlanceAppWidgetReceiver() {
+class ScreenTimeWidgetReceiver : ZenWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = ScreenTimeWidget()
 }
-class QuietWidgetReceiver : GlanceAppWidgetReceiver() {
+class QuietWidgetReceiver : ZenWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = QuietWidget()
 }
-class GoldWidgetReceiver : GlanceAppWidgetReceiver() {
+class GoldWidgetReceiver : ZenWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = GoldWidget()
 }
-class CircleWidgetReceiver : GlanceAppWidgetReceiver() {
+class CircleWidgetReceiver : ZenWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = CircleWidget()
 }
 
@@ -118,11 +138,15 @@ object ZenWidgets {
         _tick.value = SystemClock.elapsedRealtimeNanos()
     }
 
-    /** Redraws every placed widget now. */
+    /**
+     * Redraws every placed widget now. Glance caches state stores process-wide with the context
+     * it is handed, so it only ever gets the application's, whoever calls.
+     */
     suspend fun updateAll(context: Context) {
+        val app = context.applicationContext
         bump()
-        if (!hasAny(context)) return
-        widgets.forEach { runCatching { it.updateAll(context) } }
+        if (!hasAny(app)) return
+        widgets.forEach { runCatching { it.updateAll(app) } }
     }
 
     /** From the app: redraw soon, at most once every couple of minutes. */
@@ -140,13 +164,22 @@ object ZenWidgets {
 
     /** How many of our widgets are on home screens (and lock screens) right now. */
     suspend fun placedCount(context: Context): Int {
-        val manager = GlanceAppWidgetManager(context)
+        val manager = GlanceAppWidgetManager(context.applicationContext)
         return widgets.sumOf { runCatching { manager.getGlanceIds(it.javaClass).size }.getOrDefault(0) }
     }
 
-    /** Called from Application.onCreate and on boot: the periodic refresh and the next alarm. */
+    /**
+     * Called from Application.onCreate, on boot, and when the first widget is placed or the last
+     * removed: the periodic refresh and the next alarm, only while some widget is on a home
+     * screen. Most people place none, and the work would otherwise start the app every 15 minutes.
+     */
     fun schedule(context: Context) {
         val app = context.applicationContext
+        publishPreviews(app)
+        if (!anyPlaced(app)) {
+            WorkManager.getInstance(app).cancelUniqueWork(WORK_NAME)
+            return
+        }
         WorkManager.getInstance(app).enqueueUniquePeriodicWork(
             WORK_NAME,
             ExistingPeriodicWorkPolicy.KEEP,
@@ -154,7 +187,14 @@ object ZenWidgets {
         )
         armNextBoundary(app)
         QuietSession.running(app)?.let { armAt(app, it.endsAt) }
-        publishPreviews(app)
+    }
+
+    /** Whether any of the family is placed, asked of the system directly (no suspend, cheap). */
+    fun anyPlaced(context: Context): Boolean {
+        val manager = AppWidgetManager.getInstance(context) ?: return false
+        return WidgetFamily.all.any { entry ->
+            runCatching { manager.getAppWidgetIds(ComponentName(context, entry.receiver)).isNotEmpty() }.getOrDefault(false)
+        }
     }
 
     /**
@@ -201,6 +241,16 @@ object ZenWidgets {
         } else {
             alarms.setAndAllowWhileIdle(AlarmManager.RTC, atMillis, pending)
         }
+        // Without an exact alarm the session's end can be drawn many minutes late, the countdown
+        // running below zero meanwhile. A one-off job lands close to it while the phone is in use.
+        if (request == REQUEST_QUIET_END) {
+            val delay = (atMillis - System.currentTimeMillis()).coerceAtLeast(0L)
+            WorkManager.getInstance(context).enqueueUniqueWork(
+                QUIET_END_WORK,
+                ExistingWorkPolicy.REPLACE,
+                OneTimeWorkRequestBuilder<WidgetRefreshWorker>().setInitialDelay(delay, TimeUnit.MILLISECONDS).build()
+            )
+        }
     }
 
     // ── Per-widget backdrop ─────────────────────────────────────────
@@ -212,6 +262,7 @@ object ZenWidgets {
     internal const val ACTION_TICK = "com.zenlauncher.zenmode.widget.TICK"
     private const val REQUEST_BOUNDARY = 4101
     private const val REQUEST_QUIET_END = 4102
+    private const val QUIET_END_WORK = "zen_widgets_quiet_end"
     private const val MIDNIGHT_SLACK_SECONDS = 5L
 }
 
@@ -245,6 +296,11 @@ object WidgetPrefs {
 /** The 15-minute refresh. */
 class WidgetRefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
+        // The last widget went without onDisabled reaching us: stop the work instead of running.
+        if (!ZenWidgets.anyPlaced(applicationContext)) {
+            ZenWidgets.schedule(applicationContext)
+            return Result.success()
+        }
         ZenWidgets.updateAll(applicationContext)
         ZenWidgets.armNextBoundary(applicationContext)
         return Result.success()
@@ -259,8 +315,11 @@ class WidgetTickReceiver : BroadcastReceiver() {
         CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
             try {
                 if (intent.action != ZenWidgets.ACTION_TICK) ZenWidgets.schedule(app)
-                ZenWidgets.armNextBoundary(app)
-                ZenWidgets.updateAll(app)
+                // No widget placed: let the chain of day-boundary alarms end here.
+                if (ZenWidgets.anyPlaced(app)) {
+                    ZenWidgets.armNextBoundary(app)
+                    ZenWidgets.updateAll(app)
+                }
             } finally {
                 pending.finish()
             }

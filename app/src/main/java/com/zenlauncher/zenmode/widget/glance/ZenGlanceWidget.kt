@@ -10,6 +10,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.SystemClock
 import android.provider.Settings
+import android.view.View
 import android.util.TypedValue
 import android.widget.RemoteViews
 import androidx.compose.runtime.Composable
@@ -25,6 +26,7 @@ import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.LocalSize
+import androidx.glance.appwidget.LocalAppWidgetOptions
 import androidx.glance.action.Action
 import androidx.glance.action.ActionParameters
 import androidx.glance.appwidget.action.actionStartActivity
@@ -112,14 +114,28 @@ abstract class ZenGlanceWidget(internal val face: Face, internal val placedSize:
         val size = LocalSize.current
         val dark = systemIsDark()
         val radius = widgetRadius(context)
-        val rendered = remember(data, size, backdrop, private, dark, bloom) {
+        // SizeMode.Exact draws one face per size the launcher reports (four on some foldables),
+        // and all of them share one RemoteViews bitmap budget.
+        val options = LocalAppWidgetOptions.current
+        val faces = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            @Suppress("DEPRECATION")
+            options.getParcelableArrayList<android.util.SizeF>(AppWidgetManager.OPTION_APPWIDGET_SIZES)?.size ?: 1
+        } else {
+            2
+        }
+        val rendered = remember(data, size, backdrop, private, dark, bloom, faces) {
             WidgetRenderer.render(
                 context, face,
                 FaceInput(data, size.width.value, size.height.value, dark, backdrop, radius, private, bloom),
-                density = context.resources.displayMetrics.density
+                density = context.resources.displayMetrics.density,
+                faces = faces.coerceAtLeast(2)
             )
         }
         val result = rendered.face
+        // Glance lays "start" out from the right in a right-to-left language, but the face is
+        // drawn left to right: mirror the offsets so taps and the clock land on what is drawn.
+        val rtl = isRtl(context)
+        fun startOf(left: Float, width: Float): Float = if (rtl) size.width.value - left - width else left
         Box(
             GlanceModifier.fillMaxSize()
                 .appWidgetBackground()
@@ -133,12 +149,12 @@ abstract class ZenGlanceWidget(internal val face: Face, internal val placedSize:
                 contentScale = ContentScale.FillBounds
             )
             result.hits.forEach { hit ->
-                Box(GlanceModifier.fillMaxSize().padding(start = hit.rect.left.dp, top = hit.rect.top.dp)) {
+                Box(GlanceModifier.fillMaxSize().padding(start = startOf(hit.rect.left, hit.rect.width()).dp, top = hit.rect.top.dp)) {
                     Box(GlanceModifier.size(hit.rect.width().dp, hit.rect.height().dp).clickable(actionFor(context, hit.action))) {}
                 }
             }
             result.clock?.let { clock ->
-                Box(GlanceModifier.fillMaxSize().padding(start = clock.x.dp, top = clock.y.dp)) {
+                Box(GlanceModifier.fillMaxSize().padding(start = startOf(clock.x, clock.w).dp, top = clock.y.dp)) {
                     AndroidRemoteViews(clockViews(context, clock), GlanceModifier.size(clock.w.dp, clock.h.dp))
                 }
             }
@@ -160,6 +176,10 @@ abstract class ZenGlanceWidget(internal val face: Face, internal val placedSize:
 
     companion object {
         /** The system's own dark theme, not the app's: a widget lives on someone else's home screen. */
+        /** Whether Glance lays this widget out right to left (it reads the same configuration). */
+        fun isRtl(context: Context): Boolean =
+            context.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
+
         fun systemIsDark(): Boolean =
             Resources.getSystem().configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
 
@@ -195,9 +215,15 @@ abstract class ZenGlanceWidget(internal val face: Face, internal val placedSize:
             WidgetAction.OPEN_CIRCLE, WidgetAction.OPEN_SIGN_IN ->
                 Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_SHOW_BUDDY_CONNECT, true)
             WidgetAction.OPEN_QUIET_SETUP -> Intent(context, DistractionBlockerActivity::class.java)
-            WidgetAction.OPEN_USAGE_ACCESS -> Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, Uri.parse("package:${context.packageName}"))
+            WidgetAction.OPEN_USAGE_ACCESS -> usageAccessIntent(context)
             else -> Intent(context, ZenScoreActivity::class.java)
         }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+
+        /** This app's usage-access page where Settings has one (Android 10+), else the list: Android 9 has no match for the package. */
+        private fun usageAccessIntent(context: Context): Intent {
+            val own = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, Uri.parse("package:${context.packageName}"))
+            return if (own.resolveActivity(context.packageManager) != null) own else Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
+        }
     }
 }
 

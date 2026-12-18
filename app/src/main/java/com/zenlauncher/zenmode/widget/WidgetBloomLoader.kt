@@ -22,14 +22,16 @@ import java.time.ZoneId
  */
 object WidgetBloomLoader {
 
-    private class Cached(val hourKey: Long, val cells: List<BloomCell>)
+    private class Cached(val hourKey: String, val cells: List<BloomCell>)
 
     @Volatile private var cached: Cached? = null
 
     fun load(context: Context, now: Long = System.currentTimeMillis()): List<BloomCell>? {
         if (!UsageAccess.isGranted(context)) return null
         val zone = ZoneId.systemDefault()
-        val hourKey = now / HOUR
+        // The local hour, in this zone: a UTC hour would turn over at :30 in India.
+        val local = Instant.ofEpochMilli(now).atZone(zone)
+        val hourKey = "${zone.id} ${local.toLocalDate()} ${local.hour}"
         cached?.takeIf { it.hourKey == hourKey }?.let { return it.cells }
         val cells = runCatching { read(context.applicationContext, now, zone) }.getOrNull() ?: return null
         cached = Cached(hourKey, cells)
