@@ -1,5 +1,6 @@
 package com.zenlauncher.zenmode.island
 
+import android.app.PendingIntent
 import android.content.ComponentName
 import android.content.Context
 import android.graphics.Bitmap
@@ -37,15 +38,22 @@ class IslandMedia(private val context: Context) {
     private val sessionsChanged = MediaSessionManager.OnActiveSessionsChangedListener { list -> track(list.orEmpty()) }
     private val leaveAfterPause = Runnable { publish() }
 
+    /** True once the system let us watch sessions: it refuses until notification access is on. */
+    private var watching = false
+
+    /** Starts watching media sessions. Safe to call again: it only acts until watching starts. */
     fun start() {
+        if (watching) return
         val m = manager ?: return
         runCatching {
             m.addOnActiveSessionsChangedListener(sessionsChanged, listener, handler)
+            watching = true
             track(m.getActiveSessions(listener))
         }
     }
 
     fun stop() {
+        watching = false
         runCatching { manager?.removeOnActiveSessionsChangedListener(sessionsChanged) }
         callbacks.forEach { (c, cb) -> runCatching { c.unregisterCallback(cb) } }
         callbacks.clear()
@@ -62,7 +70,8 @@ class IslandMedia(private val context: Context) {
     fun next() = shown?.transportControls?.skipToNext()
     fun previous() = shown?.transportControls?.skipToPrevious()
 
-    fun open() = runCatching { shown?.sessionActivity?.send() }
+    /** What tapping the music opens: the playing app's own screen, sent with the tap's permission. */
+    fun sessionActivity(): PendingIntent? = shown?.sessionActivity
 
     private fun track(list: List<MediaController>) {
         val gone = callbacks.keys.filter { old -> list.none { it.sessionToken == old.sessionToken } }

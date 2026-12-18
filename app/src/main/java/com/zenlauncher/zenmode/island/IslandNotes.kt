@@ -75,7 +75,9 @@ object IslandNotes {
             foregroundPkg = null,
             quietedApps = ContentBlockPrefs.quietedApps(service)
         )
-        var route = NoteRules.route(facts, ctx)
+        // An app the system has paused (Focus mode, an app timer) has its notifications hidden.
+        val suspended = ranked && rank.isSuspended
+        var route = if (suspended) NoteRules.Route.IGNORE else NoteRules.route(facts, ctx)
         // Only look up the app on screen when it could change the answer (it costs a query).
         if (route == NoteRules.Route.PEEK || route == NoteRules.Route.HOLD) {
             route = NoteRules.route(facts, ctx.copy(foregroundPkg = foregroundApp(service)))
@@ -94,7 +96,8 @@ object IslandNotes {
                     since = n.`when`.takeIf { it > 0 } ?: sbn.postTime,
                     open = n.contentIntent,
                     actions = actions(n),
-                    incoming = extras.getInt(EXTRA_CALL_TYPE, 0) == CALL_TYPE_INCOMING
+                    incoming = extras.getInt(EXTRA_CALL_TYPE, 0) == CALL_TYPE_INCOMING,
+                    lockScreen = lockScreenOf(service, n, sbn.packageName)
                 )
             )
             NoteRules.Route.LIVE -> IslandStore.putLive(
@@ -109,11 +112,14 @@ object IslandNotes {
                     countDown = extras.getBoolean(Notification.EXTRA_CHRONOMETER_COUNT_DOWN),
                     progress = if (facts.determinateProgress) extras.getInt(Notification.EXTRA_PROGRESS, 0).toFloat() / progressMax else null,
                     open = n.contentIntent,
-                    actions = actions(n)
+                    actions = actions(n),
+                    lockScreen = lockScreenOf(service, n, sbn.packageName)
                 )
             )
             NoteRules.Route.PEEK -> {
                 val hide = isLockedAndPrivate(service, n)
+                // A secret notification shows nothing at all on a secure lock screen.
+                if (hide && n.visibility == Notification.VISIBILITY_SECRET) return
                 val public = n.publicVersion?.extras
                 IslandStore.post(
                     NotePeek(
@@ -137,15 +143,22 @@ object IslandNotes {
         }
     }
 
+    /** Calls and other apps' live activities go: the listener lost its connection, or a scan follows. */
+    fun forgetLive() = IslandStore.removeLiveWhere { it is CallItem || it is LiveItem }
+
     fun removed(sbn: StatusBarNotification) {
         IslandStore.removeLive("call:${sbn.key}")
         IslandStore.removeLive("live:${sbn.key}")
         seen.remove(sbn.key)
     }
 
-    /** On connect: calls and timers already running come in; nothing old peeks. */
+    /**
+     * On connect, and when the island starts with the listener already connected: the calls and
+     * timers running now replace whatever was held before; nothing old peeks.
+     */
     fun scan(service: NotificationListenerService) {
         val active = runCatching { service.activeNotifications }.getOrNull() ?: return
+        forgetLive()
         val ranking = runCatching { service.currentRanking }.getOrNull()
         active.forEach { sbn ->
             if (sbn.isOngoing) posted(service, sbn, ranking) else remember(sbn.key)
@@ -153,6 +166,7 @@ object IslandNotes {
     }
 
     private const val LOCKED_TEXT = "New notification"
+    private const val FOREGROUND_LOOKBACK_MILLIS = 30 * 60_000L
     private const val EXTRA_CALL_TYPE = "android.callType"
     private const val CALL_TYPE_INCOMING = 1
 
@@ -178,6 +192,22 @@ object IslandNotes {
             .filter { it.remoteInputs.isNullOrEmpty() && !it.title.isNullOrBlank() }
             .take(2)
             .map { IslandAction(it.title.toString(), it.actionIntent) }
+
+    /**
+     * What [n] allows on a secure lock screen, kept with a call or live item because those stay
+     * in the island across locking and unlocking; [IslandStage.scene] applies it while locked.
+     */
+    private fun lockScreenOf(ctx: Context, n: Notification, pkg: String): LockScreen = when (n.visibility) {
+        Notification.VISIBILITY_PUBLIC -> LockScreen.Public
+        Notification.VISIBILITY_SECRET -> LockScreen.Secret
+        else -> {
+            val public = n.publicVersion?.extras
+            LockScreen.Private(
+                title = public?.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: appLabel(ctx, pkg),
+                text = public?.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty()
+            )
+        }
+    }
 
     /** A locked phone with a secure lock shows only what the app chose to show when locked. */
     private fun isLockedAndPrivate(ctx: Context, n: Notification): Boolean {
@@ -208,7 +238,9 @@ object IslandNotes {
     private fun foregroundApp(ctx: Context): String? = runCatching {
         val usm = ctx.getSystemService(UsageStatsManager::class.java) ?: return null
         val now = System.currentTimeMillis()
-        val events = usm.queryEvents(now - 60_000L, now)
+        // Long enough to cover a long stay in one app (a chat read for half an hour), short
+        // enough to stay a cheap query: it runs only for notifications that would peek.
+        val events = usm.queryEvents(now - FOREGROUND_LOOKBACK_MILLIS, now)
         val e = UsageEvents.Event()
         var last: String? = null
         while (events.hasNextEvent()) {

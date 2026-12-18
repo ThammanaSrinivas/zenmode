@@ -27,6 +27,10 @@ import com.zenlauncher.zenmode.island.IslandGeometry
 import com.zenlauncher.zenmode.island.IslandHost
 import com.zenlauncher.zenmode.island.IslandPrefs
 import com.zenlauncher.zenmode.island.IslandSamples
+import com.zenlauncher.zenmode.island.LiveItem
+import com.zenlauncher.zenmode.island.CallItem
+import com.zenlauncher.zenmode.island.MediaItem
+import com.zenlauncher.zenmode.island.IslandStore
 import com.zenlauncher.zenmode.island.Placement
 import com.zenlauncher.zenmode.island.ui.CardActions
 import com.zenlauncher.zenmode.island.ui.IslandSurface
@@ -105,6 +109,8 @@ fun IslandSheet(onDismiss: () -> Unit) {
                     onCheckedChange = {
                         live = it
                         IslandPrefs.setLiveOn(context, it)
+                        // Off: what's showing goes now, not at its next update.
+                        if (!it) IslandStore.removeLiveWhere { item -> item is MediaItem || item is CallItem || item is LiveItem }
                         apply()
                     }
                 )

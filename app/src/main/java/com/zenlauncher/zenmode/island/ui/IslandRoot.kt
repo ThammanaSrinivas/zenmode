@@ -310,7 +310,7 @@ private class RootActions(private val context: Context) : CardActions {
             }
             is CallItem -> send(item.open).also { IslandStore.close() }
             is LiveItem -> send(item.open).also { IslandStore.close() }
-            is MediaItem -> IslandHost.media()?.open().also { IslandStore.close() }
+            is MediaItem -> send(IslandHost.media()?.sessionActivity()).also { IslandStore.close() }
             is QuietItem, is QuietDonePeek -> start(WidgetAction.OPEN_QUIET_SETUP)
             else -> start(WidgetAction.OPEN_TODAY)
         }

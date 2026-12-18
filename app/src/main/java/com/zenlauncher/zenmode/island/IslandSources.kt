@@ -1,5 +1,6 @@
 package com.zenlauncher.zenmode.island
 
+import android.app.KeyguardManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -59,7 +60,12 @@ class IslandSources(private val app: Context) {
                     handler.removeCallbacks(tick)
                     handler.postDelayed(tick, TICK_MILLIS)
                 }
-                Intent.ACTION_SCREEN_OFF -> handler.removeCallbacks(tick)
+                Intent.ACTION_SCREEN_OFF -> {
+                    handler.removeCallbacks(tick)
+                    // Assume the lock comes with the screen going off, so the island never shows
+                    // a private item on the lock screen even for a frame; SCREEN_ON corrects it.
+                    IslandStore.setLocked(keyguard()?.isDeviceSecure == true)
+                }
             }
         }
     }
@@ -86,8 +92,27 @@ class IslandSources(private val app: Context) {
         }
         ContextCompat.registerReceiver(app, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
         ContentBlockPrefs.prefs(app).registerOnSharedPreferenceChangeListener(quietListener)
-        if (ZenNotificationListenerService.isEnabledInSettings(app)) media.start()
-        handler.post(tick)
+        followNotificationAccess()
+        followKeyguard()
+        // Started with the screen off (a widget job, a restart): SCREEN_ON starts the tick.
+        if (interactive()) handler.post(tick)
+    }
+
+    private fun keyguard(): KeyguardManager? = app.getSystemService(KeyguardManager::class.java)
+
+    /** Whether a secure lock screen is up, so other apps' items keep to what they allow there. */
+    private fun followKeyguard() {
+        val km = keyguard()
+        IslandStore.setLocked(km != null && km.isKeyguardLocked && km.isDeviceSecure)
+    }
+
+    /**
+     * Music needs notification access, and the island's sheet asks for it after the island is
+     * already on: so look again on every refresh (the listener connecting triggers one) rather
+     * than only at start, and let go of the sessions if access is taken away.
+     */
+    private fun followNotificationAccess() {
+        if (ZenNotificationListenerService.isEnabledInSettings(app)) media.start() else media.stop()
     }
 
     fun stop() {
@@ -98,11 +123,14 @@ class IslandSources(private val app: Context) {
         handler.removeCallbacksAndMessages(null)
         media.stop()
         scope.cancel()
+        IslandStore.setLocked(false)
     }
 
     /** Reads ZenMode's moments again now. */
     fun refresh() {
         if (!started) return
+        followNotificationAccess()
+        followKeyguard()
         scope.launch {
             val data = runCatching { withContext(Dispatchers.IO) { WidgetDataLoader.load(app) } }.getOrNull() ?: return@launch
             if (started) apply(data)

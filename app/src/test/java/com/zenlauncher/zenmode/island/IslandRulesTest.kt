@@ -228,6 +228,44 @@ class IslandRulesTest {
         assertTrue(IslandStage.scene(listOf(quiet), null, null, hidden = true).isEmpty)
     }
 
+    // ── On a secure lock screen ───────────────────────────────────────
+
+    private val action = IslandAction("Stop", null)
+    private fun timer(lock: LockScreen) =
+        LiveItem("t", "timer.app", "Clock", null, "Pasta", "3 min left", null, true, null, null, listOf(action), lock)
+
+    @Test
+    fun `locked, another app's private live item shows only its public version and no actions`() {
+        val private = timer(LockScreen.Private("Clock", "Timer running"))
+        val s = IslandStage.scene(listOf(private), null, null, hidden = false, locked = true)
+        val shown = s.main as LiveItem
+        assertEquals("Clock", shown.title)
+        assertEquals("Timer running", shown.text)
+        assertTrue(shown.actions.isEmpty())
+        // Unlocked, the same item shows in full.
+        assertSame(private, IslandStage.scene(listOf(private), null, null, hidden = false).main)
+    }
+
+    @Test
+    fun `locked, public items are unchanged and secret ones don't show at all`() {
+        val public = timer(LockScreen.Public)
+        assertSame(public, IslandStage.scene(listOf(public), null, null, hidden = false, locked = true).main)
+        val secret = timer(LockScreen.Secret)
+        assertTrue(IslandStage.scene(listOf(secret), null, null, hidden = false, locked = true).isEmpty)
+        // ZenMode OS's own moments and music aren't another app's notification: they stay.
+        val s = IslandStage.scene(listOf(quiet, media, secret), null, null, hidden = false, locked = true)
+        assertSame(quiet, s.main)
+        assertSame(media, s.bubble)
+    }
+
+    @Test
+    fun `locked, a private call shows the name its app allows there and no buttons`() {
+        val private = call.copy(actions = listOf(action), lockScreen = LockScreen.Private("Phone", ""))
+        val shown = IslandStage.scene(listOf(private), null, null, hidden = false, locked = true).main as CallItem
+        assertEquals("Phone", shown.name)
+        assertTrue(shown.actions.isEmpty())
+    }
+
     @Test
     fun `music keeps its place between updates`() {
         val m = media.copy(positionMs = 10_000L, positionAt = 1_000L, durationMs = 60_000L)

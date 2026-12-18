@@ -41,6 +41,9 @@ class ZenNotificationListenerService : NotificationListenerService() {
 
         private var instance: ZenNotificationListenerService? = null
 
+        /** The connected listener, if any: the island scans it when it starts. */
+        fun current(): ZenNotificationListenerService? = instance
+
         /** True while Home is on screen — see [refreshNow]. */
         @Volatile
         private var homeVisible = false
@@ -113,6 +116,8 @@ class ZenNotificationListenerService : NotificationListenerService() {
         instance = null
         dirty = false
         notificationCounts.clear()
+        // Without the listener, a call or timer can't be seen to end: don't leave it showing.
+        runCatching { IslandNotes.forgetLive() }
     }
 
     override fun onDestroy() {

@@ -33,6 +33,16 @@ data class QuietItem(val startedAt: Long, val endsAt: Long, val held: Int = 0) :
     }
 }
 
+/**
+ * What a notification may show on a secure lock screen, by Android's own rule: a public one
+ * as it is, a private one only its public version (no actions), a secret one nothing at all.
+ */
+sealed interface LockScreen {
+    data object Public : LockScreen
+    data class Private(val title: String, val text: String) : LockScreen
+    data object Secret : LockScreen
+}
+
 /** A call in progress, from any phone app. Nothing covers it. */
 data class CallItem(
     val key: String,
@@ -41,7 +51,8 @@ data class CallItem(
     val open: PendingIntent?,
     val actions: List<IslandAction>,
     /** Still ringing: the pill says so instead of counting. */
-    val incoming: Boolean = false
+    val incoming: Boolean = false,
+    val lockScreen: LockScreen = LockScreen.Public
 ) : IslandItem {
     override val id: String get() = "call:$key"
     override val rank: Int get() = 0
@@ -61,10 +72,30 @@ data class LiveItem(
     /** 0..1 for a determinate progress, or null. */
     val progress: Float?,
     val open: PendingIntent?,
-    val actions: List<IslandAction>
+    val actions: List<IslandAction>,
+    val lockScreen: LockScreen = LockScreen.Public
 ) : IslandItem {
     override val id: String get() = "live:$key"
     override val rank: Int get() = 30
+}
+
+/**
+ * [item] as a secure lock screen may show it: another app's call or live activity keeps to
+ * what that app allowed there; everything else (ZenMode OS's own moments, music, which Android
+ * shows on the lock screen too) is unchanged. Null means it doesn't show at all.
+ */
+fun forLockScreen(item: IslandItem): IslandItem? = when (item) {
+    is CallItem -> when (val l = item.lockScreen) {
+        LockScreen.Public -> item
+        is LockScreen.Private -> item.copy(name = l.title, actions = emptyList())
+        LockScreen.Secret -> null
+    }
+    is LiveItem -> when (val l = item.lockScreen) {
+        LockScreen.Public -> item
+        is LockScreen.Private -> item.copy(title = l.title, text = l.text, actions = emptyList())
+        LockScreen.Secret -> null
+    }
+    else -> item
 }
 
 /** Music or a podcast playing in any app, read from its media session. */
@@ -199,8 +230,16 @@ object IslandStage {
      * the island while it lasts, except over a call. [openId] opens the card on that thing; a
      * bubble that is opened swaps places with the pill.
      */
-    fun scene(live: Collection<IslandItem>, peek: IslandPeek?, openId: String?, hidden: Boolean): IslandScene {
-        val sorted = live.sortedBy { it.rank }
+    fun scene(
+        live: Collection<IslandItem>,
+        peek: IslandPeek?,
+        openId: String?,
+        hidden: Boolean,
+        /** A secure lock screen is up: other apps' items show only what they allow there. */
+        locked: Boolean = false
+    ): IslandScene {
+        val shown = if (locked) live.mapNotNull(::forLockScreen) else live
+        val sorted = shown.sortedBy { it.rank }
         val first = sorted.firstOrNull()
         val shownPeek = peek.takeIf { first !is CallItem }
         if (shownPeek != null) {

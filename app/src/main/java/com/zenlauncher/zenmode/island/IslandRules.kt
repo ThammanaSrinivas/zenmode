@@ -69,7 +69,8 @@ object NoteRules {
         f.mediaStyle -> Route.IGNORE
         f.category == "call" && f.ongoing -> if (c.liveOn) Route.CALL else Route.IGNORE
         f.ongoing && (f.chronometer || f.promoted || f.determinateProgress || f.category == "navigation") ->
-            if (c.liveOn && !f.own) Route.LIVE else Route.IGNORE
+            // A quieted app is one the person chose to keep away: its uploads and timers too.
+            if (c.liveOn && !f.own && f.pkg !in c.quietedApps) Route.LIVE else Route.IGNORE
         f.ongoing || f.foregroundService -> Route.IGNORE
         !c.peeksOn -> Route.IGNORE
         f.groupSummary || f.quietUpdate || !f.hasWords -> Route.IGNORE

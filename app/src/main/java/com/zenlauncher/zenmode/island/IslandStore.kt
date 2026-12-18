@@ -24,6 +24,7 @@ object IslandStore {
     private var peek: IslandPeek? = null
     private var openId: String? = null
     private var hidden = false
+    private var locked = false
 
     private val _scene = MutableStateFlow(IslandScene.EMPTY)
     val scene: StateFlow<IslandScene> = _scene.asStateFlow()
@@ -143,6 +144,14 @@ object IslandStore {
         publish()
     }
 
+    /** A secure lock screen came up or went away (see [IslandStage.scene]'s `locked`). */
+    fun setLocked(value: Boolean) {
+        if (locked == value) return
+        locked = value
+        if (value) openId = null
+        publish()
+    }
+
     /** Everything goes (the island was turned off, or lost its window). */
     fun clear() {
         handler.removeCallbacksAndMessages(null)
@@ -155,6 +164,6 @@ object IslandStore {
     }
 
     private fun publish() {
-        _scene.value = IslandStage.scene(live.values, peek, openId, hidden)
+        _scene.value = IslandStage.scene(live.values, peek, openId, hidden, locked)
     }
 }

@@ -1,6 +1,7 @@
 package com.zenlauncher.zenmode.island
 
 import android.content.Context
+import com.zenlauncher.zenmode.ZenNotificationListenerService
 import android.provider.Settings
 import android.view.WindowManager
 import com.zenlauncher.zenmode.ZenAccessibilityService
@@ -63,6 +64,9 @@ object IslandHost {
         window = w
         host = carrier
         sources = IslandSources(app).also { it.start() }
+        // Started after the listener connected (turned on mid-call, a window switch): pick up
+        // the calls and timers already running instead of waiting for their next update.
+        ZenNotificationListenerService.current()?.let { runCatching { IslandNotes.scan(it) } }
         applyHidden()
         runCatching {
             ServiceLocator.analyticsManager.trackEvent(
