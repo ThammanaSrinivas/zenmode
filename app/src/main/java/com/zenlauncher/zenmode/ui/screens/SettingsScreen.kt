@@ -139,7 +139,6 @@ fun SettingsScreen(
     onContributeClick: () -> Unit,
     onRateClick: () -> Unit,
     onShareClick: () -> Unit,
-    /** Opens the public product board (zenmodeos.com/board) in the browser. */
     onOpenPro: (ProEntry) -> Unit = {},
     onProGateShown: (ProFeature) -> Unit = {},
     /** Pro: writes the CSV export and opens the share sheet. */

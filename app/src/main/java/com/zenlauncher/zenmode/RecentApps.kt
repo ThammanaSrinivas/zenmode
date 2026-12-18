@@ -52,17 +52,18 @@ object RecentApps {
         isCalm: (T) -> Boolean,
         limit: Int = SUGGESTION_LIMIT
     ): List<T> {
-        val calm = apps.filter(isCalm)
-        val byKey = calm.associateBy(key)
+        // isCalm asks the package manager, so it runs only on candidates (the recent keys and
+        // the essentials' matches), never across every installed app: search opens on this.
+        val byKey = apps.associateBy(key)
         val picked = LinkedHashMap<String, T>()
 
         for (k in recentKeys) {
             if (picked.size >= limit) break
-            byKey[k]?.let { picked[k] = it }
+            byKey[k]?.takeIf(isCalm)?.let { picked[k] = it }
         }
         for (prefix in HomeAppSuggestions.ESSENTIAL_PREFIXES) {
             if (picked.size >= limit) break
-            calm.firstOrNull { packageName(it).startsWith(prefix) && key(it) !in picked }
+            apps.firstOrNull { packageName(it).startsWith(prefix) && key(it) !in picked && isCalm(it) }
                 ?.let { picked[key(it)] = it }
         }
         return picked.values.toList()

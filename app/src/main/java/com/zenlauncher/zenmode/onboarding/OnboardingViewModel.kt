@@ -57,12 +57,18 @@ data class OnboardingUiState(
 
 class OnboardingViewModel(
     application: Application,
-    savedStateHandle: SavedStateHandle
+    private val savedStateHandle: SavedStateHandle
 ) : AndroidViewModel(application) {
 
     companion object {
         /** Intent extra: open just the sign-in step (home's "Sign in"), then return home. */
         const val EXTRA_SIGN_IN_ONLY = "sign_in_only"
+        /**
+         * Survives process death: onboarding was saved at "Maybe later" and the Widgets epilogue
+         * was showing. The epilogue sends people to their own home screen, where a low-memory
+         * phone may kill the app; coming back must not start onboarding over.
+         */
+        private const val KEY_SAVED_AT_WIDGETS = "saved_at_widgets"
     }
 
     private val context: Context get() = getApplication()
@@ -93,7 +99,12 @@ class OnboardingViewModel(
                 signInOnly = signInOnly
             )
         )
-        if (!signInOnly) loadApps()
+        if (savedStateHandle.get<Boolean>(KEY_SAVED_AT_WIDGETS) == true) {
+            // Already saved: finish to home, as Done on the epilogue would.
+            _uiState.update { it.copy(saved = true, finished = true) }
+        } else if (!signInOnly) {
+            loadApps()
+        }
     }
 
     // ── Navigation ────────────────────────────────────────────────
@@ -285,6 +296,7 @@ class OnboardingViewModel(
      */
     fun keepOwnHomeScreen() {
         if (!save()) return
+        savedStateHandle[KEY_SAVED_AT_WIDGETS] = true
         moveTo(_uiState.value.steps.indexOf(OnboardingStep.WIDGETS))
     }
 
