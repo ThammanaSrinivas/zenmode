@@ -3,6 +3,7 @@ package com.zenlauncher.zenmode
 import android.content.Intent
 import android.os.Bundle
 import android.provider.Settings
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.LaunchedEffect
@@ -16,6 +17,7 @@ import com.zenlauncher.zenmode.coreapi.UsageRepository
 import com.zenlauncher.zenmode.coreapi.services.ServiceLocator
 import com.zenlauncher.zenmode.recap.DayAggregator
 import com.zenlauncher.zenmode.recap.ProUpsellSheet
+import com.zenlauncher.zenmode.ui.screens.AccessibilityDisclosureScreen
 import com.zenlauncher.zenmode.ui.screens.BlockerApp
 import com.zenlauncher.zenmode.ui.screens.BlockerState
 import com.zenlauncher.zenmode.ui.screens.DistractionBlockerScreen
@@ -37,6 +39,7 @@ class DistractionBlockerActivity : AppCompatActivity() {
 
     private var state by mutableStateOf(BlockerState())
     private var showProSheet by mutableStateOf(false)
+    private var showAccessibilityDisclosure by mutableStateOf(false)
     /** The surface that opened the upsell sheet, for analytics on the plan page. */
     private var proSheetSource = ""
 
@@ -104,9 +107,9 @@ class DistractionBlockerActivity : AppCompatActivity() {
                         ContentBlockPrefs.setSurfaceBlocked(this, pkg, surfaceId, on)
                         refreshPrefs()
                     },
-                    onEnableAccessibility = {
-                        startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-                    },
+                    // Play policy: the prominent disclosure comes before Accessibility settings,
+                    // here too (the Quiet widget's "Set up" lands on this screen).
+                    onEnableAccessibility = { showAccessibilityDisclosure = true },
                     onDebugDumpToggle = { on ->
                         ContentBlockPrefs.setDebugDumpEnabled(this, on)
                         refreshPrefs()
@@ -131,6 +134,16 @@ class DistractionBlockerActivity : AppCompatActivity() {
                                 showProSheet = false
                             }
                         } else null
+                    )
+                }
+                if (showAccessibilityDisclosure) {
+                    BackHandler { showAccessibilityDisclosure = false }
+                    AccessibilityDisclosureScreen(
+                        onAccept = {
+                            showAccessibilityDisclosure = false
+                            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                        },
+                        onDecline = { showAccessibilityDisclosure = false }
                     )
                 }
             }

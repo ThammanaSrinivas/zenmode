@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">ZenMode OS</string>
     <string name="a_mindful_minimalist_launcher">A mindful Minimalist Launcher</string>
-    <string name="accessibility_service_description">ZenMode OS uses this Accessibility Service for two things: to lock your screen when you tap the lock button on the home screen, and (only when you turn on in-app content blocking) to detect when a screen you chose to block (such as YouTube Shorts) is open, so it can navigate you away. It checks only which screen is showing; it does not read, store, or share the content itself, and does nothing for apps you have not chosen to block.</string>
+    <string name="accessibility_service_description">ZenMode OS uses this Accessibility Service for three things: to lock your screen when you tap the lock button on the home screen; to move you away from a short-video screen (such as YouTube Shorts or Instagram Reels) that you chose to block, or during a Quiet session you start; and, only if you turn on the Zen Island, to show the island round your camera over other apps and the lock screen. It looks only at which screen is showing in YouTube, Instagram and Snapchat; it does not read, store or share what is in them, and does nothing in those apps unless you blocked a screen or started a Quiet session.</string>
     <string name="invest_gold_kite_unavailable">Couldn\'t open Kite. Install it or open kite.zerodha.com in a browser.</string>
 </resources>

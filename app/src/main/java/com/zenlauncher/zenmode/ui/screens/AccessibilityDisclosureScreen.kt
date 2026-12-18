@@ -87,13 +87,18 @@ fun AccessibilityDisclosureScreen(
             )
             Spacer(modifier = Modifier.height(8.rdp))
             Text(
-                text = "$PRODUCT_NAME uses Android's Accessibility Service API for two features:\n\n" +
+                text = "$PRODUCT_NAME uses Android's Accessibility Service API for three features:\n\n" +
                         "1. Lock screen: Android gives a launcher no other way to lock the screen, " +
                         "so this permission is required for the lock button to work.\n\n" +
                         "2. In-app content blocking (optional): when you turn on blocking for a " +
-                        "surface such as YouTube Shorts, the service checks " +
-                        "whether that screen is currently open and, if so, navigates you away. It runs " +
-                        "only for apps you have explicitly chosen to block.",
+                        "surface such as YouTube Shorts, or start a Quiet session, the service checks " +
+                        "whether a short-video screen is open and, if so, navigates you away. It runs " +
+                        "only in YouTube, Instagram and Snapchat, and only for screens you chose to block " +
+                        "or while your Quiet session lasts.\n\n" +
+                        "3. Zen Island (optional, off until you turn it on): the service shows the island " +
+                        "round your camera, over other apps and on the lock screen. What the island shows " +
+                        "comes from notification access, which you grant separately, never from reading " +
+                        "other apps' screens.",
                 color = colors.textPrimary,
                 style = MaterialTheme.typography.bodyMedium
             )
@@ -113,8 +118,9 @@ fun AccessibilityDisclosureScreen(
             Spacer(modifier = Modifier.height(8.rdp))
             Text(
                 text = "• Uses the system lock-screen action (GLOBAL_ACTION_LOCK_SCREEN) when you tap the lock button\n" +
-                        "• For apps you chose to block: checks which screen (view IDs) is visible and, on a blocked screen, presses Back\n" +
-                        "• Only wakes for apps in your block list (currently YouTube)",
+                        "• For screens you chose to block, or during a Quiet session: checks which screen (view IDs) is visible and, on a blocked screen, presses Back\n" +
+                        "• Only wakes for YouTube, Instagram and Snapchat\n" +
+                        "• If you turn on the Zen Island: draws the island's window over other apps and the lock screen",
                 color = colors.textPrimary,
                 style = MaterialTheme.typography.bodyMedium
             )
@@ -134,7 +140,7 @@ fun AccessibilityDisclosureScreen(
             Spacer(modifier = Modifier.height(8.rdp))
             Text(
                 text = "• Does NOT read, store, or transmit the text, media, or messages inside any app\n" +
-                        "• Does NOT monitor apps that are not in your block list\n" +
+                        "• Does NOT watch any app other than YouTube, Instagram and Snapchat\n" +
                         "• Does NOT perform gestures or tap anything inside other apps\n" +
                         "• Does NOT collect, store, transmit, or share any personal data\n" +
                         "• Sends nothing off your device; all checks happen locally",
@@ -156,7 +162,7 @@ fun AccessibilityDisclosureScreen(
             )
             Spacer(modifier = Modifier.height(8.rdp))
             Text(
-                text = "This service enables the lock button and, if you turn it on, in-app content blocking. " +
+                text = "This service enables the lock button and, if you turn them on, in-app content blocking and the Zen Island. " +
                         "It reads only which screen of a blocked app is visible, on the device, to decide " +
                         "whether to navigate away. No screen content or personal data is stored, collected, or sent anywhere.",
                 color = colors.textPrimary,

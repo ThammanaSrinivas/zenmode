@@ -42,6 +42,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.zenlauncher.zenmode.AppConstants.PRODUCT_NAME
 import com.zenlauncher.zenmode.BuildConfig
 import com.zenlauncher.zenmode.R
@@ -113,6 +115,23 @@ internal fun PhoneSettingsGroup() {
     var islandSheet by remember { mutableStateOf(false) }
     val islandStatus = remember(resumes, islandSheet) { IslandHost.status(context) }
     if (islandSheet) IslandSheet(onDismiss = { islandSheet = false })
+    // Play policy: the prominent disclosure comes before Accessibility settings whenever the
+    // service is off. Turning it off again needs no disclosure.
+    var accessibilityDisclosure by remember { mutableStateOf(false) }
+    if (accessibilityDisclosure) {
+        Dialog(
+            onDismissRequest = { accessibilityDisclosure = false },
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            AccessibilityDisclosureScreen(
+                onAccept = {
+                    accessibilityDisclosure = false
+                    openSystemSetting(context, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                },
+                onDecline = { accessibilityDisclosure = false }
+            )
+        }
+    }
 
     ZenSettingsGroup(label = "Phone") {
         ZenSettingsRow(
@@ -144,10 +163,16 @@ internal fun PhoneSettingsGroup() {
         ZenRowDivider()
         ZenSettingsRow(
             title = "Accessibility",
-            subtitle = "Powers the Distraction Blocker.",
+            subtitle = "Powers the lock button, the Distraction Blocker and the Zen Island round the camera.",
             value = if (state.accessibility) "On" else "Off",
             trailing = RowTrailing.External,
-            onClick = { openSystemSetting(context, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+            onClick = {
+                if (state.accessibility) {
+                    openSystemSetting(context, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                } else {
+                    accessibilityDisclosure = true
+                }
+            }
         )
         ZenRowDivider()
         ZenSettingsRow(
